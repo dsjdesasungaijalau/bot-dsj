@@ -74,5 +74,4 @@ def main():
     print("Bot berjalan...")
     app.run_polling()
 
-if _name_ == "_main_":
     main()
