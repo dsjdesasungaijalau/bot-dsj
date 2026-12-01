@@ -34,6 +34,47 @@ async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     msg = update.message.text.lower()
 
+    if "profil" in msg or "desa" in msg or "jalau" in msg:
+    await update.message.reply_text(
+        "DESA SUNGAI JALAU\n"
+        "Desa Sungai Jalau, Kec. Kampar Utara, Kab. Kampar, Riau\n"
+        "Desa ini dikenal dengan semangat gotong royong dan kebersamaan warganya."
+    )
+elif "layanan" in msg or "surat" in msg or "kk" in msg or "ktp" in msg:
+    await update.message.reply_text(
+        "LAYANAN DESA\n"
+        "1. Surat Pengantar KTP\n"
+        "2. Surat Pengantar KK\n"
+        "3. Surat Keterangan Usaha\n"
+        "4. Surat Keterangan Domisili\n"
+        "Datang ke Kantor Desa membawa KTP & KK."
+    )
+elif "pengumuman" in msg or "info" in msg or "berita" in msg:
+    await update.message.reply_text(
+        "PENGUMUMAN\n"
+        "Gotong royong Minggu pagi di Balai Desa.\n"
+        "Mohon warga membawa peralatan kebersihan."
+    )
+elif "kontak" in msg or "nomor" in msg or "hubungi" in msg or "telpon" in msg:
+    await update.message.reply_text(
+        "KONTAK DESA\n"
+        "Kantor Desa: 0822-xxxx-xxxx\n"
+        "Email: desasungaijalau@gmail.com"
+    )
+elif "bantuan" in msg or "help" in msg or "tolong" in msg:
+    await update.message.reply_text(
+        "BANTUAN\n"
+        "Ketik aja: Profil Desa / Layanan / Pengumuman / Kontak Desa"
+    )
+elif "halo" in msg or "hai" in msg or "bos" in msg or "assalam" in msg:
+    await update.message.reply_text(
+        "Halo! Ada yang bisa dibantu? Ketik aja mau tanya apa, misal: Profil Desa"
+    )
+else:
+    await update.message.reply_text(
+        "Maaf, saya tidak mengerti. Coba ketik: Profil Desa / Layanan / Pengumuman / Kontak Desa"
+    )
+    
     if msg == "profil desa":
         await update.message.reply_text(
             "🏡 DESA SUNGAI JALAU\n\n"
