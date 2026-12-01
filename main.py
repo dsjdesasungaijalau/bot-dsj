@@ -1,38 +1,43 @@
-import os, requests, time
+import os
+import logging
+from telegram import Update, ReplyKeyboardMarkup
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
 
 TOKEN = os.getenv("TOKEN")
-URL = f"https://api.telegram.org/bot{TOKEN}"
 
-def kirim(chat_id, teks):
-    requests.post(f"{URL}/sendMessage", json={"chat_id": chat_id, "text": teks})
+logging.basicConfig(level=logging.INFO)
 
-def jalan():
-    offset = 0
-    print("Bot Desa Sungai Jalau jalan!")
-    while True:
-        try:
-            r = requests.get(f"{URL}/getUpdates", params={"offset": offset, "timeout": 30}).json()
-            for u in r.get("result", []):
-                offset = u["update_id"] + 1
-                msg = u.get("message", {})
-                chat_id = msg.get("chat", {}).get("id")
-                teks = msg.get("text", "").lower()
-                if not chat_id: continue
+MENU = [
+    ["Profil Desa", "Layanan"],
+    ["Pengumuman", "Kontak Desa"],
+    ["Bantuan"]
+]
 
-                if "/start" in teks or "halo" in teks or "hai" in teks:
-                    balas = "Halo Kak! Selamat datang di Layanan Desa Sungai Jalau 🙏\n\nKetik:\nSURAT - urus surat\nJADWAL - jadwal kantor desa\nLAPOR - lapor jalan rusak / lampu mati"
-                elif "surat" in teks:
-                    balas = "Untuk urus surat, bawa KTP & KK ke Kantor Desa ya Kak.\nMau urus surat apa? (Domisili / SKTM / Usaha)"
-                elif "jadwal" in teks:
-                    balas = "Jadwal Kantor Desa:\nSenin - Jumat: 08.00 - 15.00\nPosyandu: Setiap Jumat minggu ke-2"
-                elif "lapor" in teks:
-                    balas = "Silahkan ketik laporan Kak, contoh: LAPOR jalan rusak di RT 02. Nanti diteruskan ke perangkat desa."
-                else:
-                    balas = "Maaf Kak, bot belum paham. Ketik HALO untuk liat menu ya."
-                kirim(chat_id, balas)
-        except Exception as e:
-            print(e)
-            time.sleep(5)
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    first_name = update.effective_user.first_name
+    text = (
+        f"Halo {first_name} 👋\n"
+        "Selamat datang di Bot Desa Sungai Jalau.\n\n"
+        "Silakan pilih menu di bawah ini:"
+    )
+    await update.message.reply_text(
+        text,
+        reply_markup=ReplyKeyboardMarkup(MENU, resize_keyboard=True)
+    )
 
-if _name_ == "_main_":
-    jalan()
+async def show_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "Silakan pilih menu:",
+        reply_markup=ReplyKeyboardMarkup(MENU, resize_keyboard=True)
+    )
+
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    msg = update.message.text.lower()
+
+    if msg == "profil desa":
+        await update.message.reply_text(
+            "🏡 DESA SUNGAI JALAU\n\n"
+            "Desa Sungai Jalau, Kec. Kampar Utara, Kab. Kampar, Riau.\n"
+            "Desa yang maju, mandiri, dan sejahtera."
+        )
+    elif msg
