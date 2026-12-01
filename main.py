@@ -40,4 +40,39 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "Desa Sungai Jalau, Kec. Kampar Utara, Kab. Kampar, Riau.\n"
             "Desa yang maju, mandiri, dan sejahtera."
         )
-    elif msg
+    elif msg == "layanan":
+        await update.message.reply_text(
+            "📋 LAYANAN DESA\n\n"
+            "1. Surat Keterangan Domisili\n"
+            "2. Surat Keterangan Usaha\n"
+            "3. Surat Pengantar KTP / KK\n\n"
+            "Silakan datang ke Kantor Desa pada jam kerja."
+        )
+    elif msg == "pengumuman":
+        await update.message.reply_text(
+            "📢 PENGUMUMAN\n\n"
+            "Belum ada pengumuman terbaru. Silakan cek kembali nanti."
+        )
+    elif msg == "kontak desa":
+        await update.message.reply_text(
+            "📞 KONTAK DESA\n\n"
+            "Kantor Desa Sungai Jalau\n"
+            "Kec. Kampar Utara, Kab. Kampar, Riau"
+        )
+    elif msg == "bantuan":
+        await show_menu(update, context)
+    else:
+        await update.message.reply_text(
+            "Maaf, saya tidak mengerti. Silakan pilih menu di bawah."
+        )
+
+def main():
+    app = ApplicationBuilder().token(TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("menu", show_menu))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    print("Bot berjalan...")
+    app.run_polling()
+
+if _name_ == "_main_":
+    main()
