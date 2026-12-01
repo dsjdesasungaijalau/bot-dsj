@@ -74,4 +74,4 @@ def main():
     print("Bot berjalan...")
     app.run_polling()
 
-    main()
+main()
