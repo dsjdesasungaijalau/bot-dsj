@@ -8,7 +8,7 @@ const TOKEN = process.env.WHATSAPP_TOKEN;
 const PHONE_ID = process.env.PHONE_NUMBER_ID;
 
 app.get('/', (req, res) => {
-  res.send('Bot Desa Petapahan Aktif!');
+  res.send('Bot Desa Sungai Jalau Aktif!');
 });
 
 // Verifikasi Webhook Meta
