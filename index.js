@@ -3,7 +3,7 @@ const axios = require('axios');
 const app = express();
 app.use(express.json());
 
-const VERIFY_TOKEN = process.env.VERIFY_TOKEN || "desa_petapahan_123";
+const VERIFY_TOKEN = process.env.VERIFY_TOKEN || "desa_sungai_jalau_123";
 const TOKEN = process.env.WHATSAPP_TOKEN;
 const PHONE_ID = process.env.PHONE_NUMBER_ID;
 
@@ -35,10 +35,10 @@ app.post('/webhook', async (req, res) => {
       const from = message.from;
       const text = (message.text?.body || "").toLowerCase();
 
-      let reply = "Halo! Selamat datang di Kantor Desa Petapahan.\nKetik MENU untuk lihat layanan.";
+      let reply = "Halo! Selamat datang di Kantor Desa Sungai Jalau.\nKetik MENU untuk lihat layanan.";
 
       if (text.includes("menu") || text.includes("halo") || text.includes("hai")) {
-        reply = "MENU KANTOR DESA PETAPAHAN:\n\n1. Ketik JADWAL - Jam pelayanan\n2. Ketik SURAT - Syarat bikin surat\n3. Ketik PENGADUAN - Lapor masalah\n4. Ketik ALAMAT - Lokasi kantor";
+        reply = "MENU KANTOR DESA SUNGAI JALAU:\n\n1. Ketik JADWAL - Jam pelayanan\n2. Ketik SURAT - Syarat bikin surat\n3. Ketik PENGADUAN - Lapor masalah\n4. Ketik ALAMAT - Lokasi kantor";
       } else if (text.includes("jadwal")) {
         reply = "JADWAL PELAYANAN:\nSenin - Jumat: 08.00 - 15.00 WIB\nSabtu - Minggu: Tutup\nIstirahat: 12.00 - 13.00";
       } else if (text.includes("surat")) {
@@ -49,7 +49,7 @@ app.post('/webhook', async (req, res) => {
         reply = "Pengaduan lu sudah kami terima dan akan diteruskan ke perangkat desa. Terima kasih!";
         console.log("PENGADUAN BARU:", message.text.body);
       } else if (text.includes("alamat")) {
-        reply = "Kantor Desa Petapahan, Kec. Tapung, Kab. Kampar, Riau.";
+        reply = "Kantor Desa Sungai Jalau, Kec. Kampar Utara, Kab. Kampar, Riau.";
       }
 
       await axios.post(`https://graph.facebook.com/v21.0/${PHONE_ID}/messages`, {
