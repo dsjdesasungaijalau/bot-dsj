@@ -43,12 +43,12 @@ app.post('/webhook', async (req, res) => {
         reply = "JADWAL PELAYANAN:\nSenin - Jumat: 08.00 - 15.00 WIB\nSabtu - Minggu: Tutup\nIstirahat: 12.00 - 13.00";
       } else if (text.includes("surat")) {
         reply = "SYARAT SURAT:\n- Surat Domisili: KTP + KK\n- Surat Keterangan Usaha: KTP + Foto Usaha\n- Surat Tidak Mampu: KTP + KK + Foto Rumah\nBawa berkas asli ke kantor ya.";
-      if (text.includes("pengaduan#")) {
-  reply = "Pengaduan lu sudah kami terima...";
-  console.log("PENGADUAN BARU:", message.text.body);
-} else if (text.includes("pengaduan")) {
-  reply = "Silahkan ketik pengaduan lu dengan format:\nPENGADUAN#Nama#Isi Laporan";
-}
+     if (text.includes("pengaduan#")) {
+        reply = "Pengaduan lu sudah kami terima...";
+     console.log("PENGADUAN BARU:", message.text.body);
+     } else if (text.includes("pengaduan")) {
+        reply = "Silahkan ketik pengaduan lu dengan format:\nPENGADUAN#Nama#Isi Laporan";
+   }
       } else if (text.includes("alamat")) {
         reply = "Kantor Desa Sungai Jalau, Kec. Kampar Utara, Kab. Kampar, Riau.";
       }
