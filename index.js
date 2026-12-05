@@ -57,7 +57,6 @@ app.post('/webhook', async (req, res) => {
     if (!msg) return;
     const pengirim = msg.from;
 
-    // === FOTO UNTUK DESIL 5-10 ===
     if (msg.type === "image" && menungguUpdateDesil[pengirim] && menungguUpdateDesil[pengirim].step === "foto") {
       let mediaId = msg.image?.id;
       menungguUpdateDesil[pengirim].foto.push(mediaId);
@@ -79,7 +78,6 @@ app.post('/webhook', async (req, res) => {
     let pesan = msg.text.body.trim();
     let pesanKecil = pesan.toLowerCase();
 
-    // === ADMIN ===
     if (pesanKecil.startsWith("tambah admin")) {
       if (pengirim !== NO_BOS) return kirim(pengirim, "Maaf Bos, cuma Bos utama yang bisa nambah admin.");
       let noBaru = pesan.replace(/tambah admin/i, "").replace(/[^0-9]/g, "");
@@ -102,7 +100,6 @@ app.post('/webhook', async (req, res) => {
       return kirim(pengirim, `Daftar yang bisa nambah otak:\n1. Bos: ${NO_BOS}\n2. Kantor: ${NO_KANTOR}\n3. Tambahan: ${ADMIN_TAMBAHAN.join(", ") || "belum ada"}`);
     }
 
-    // === BOS KIRIM HASIL DESIL KE WARGA ===
     if (pengirim === NO_BOS && pesanKecil.startsWith("kirim desil")) {
       let parts = pesan.replace(/kirim desil/i, "").trim().split(/\s+/);
       let noWarga = parts[0]?.replace(/[^0-9]/g, "");
@@ -124,7 +121,6 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // === WARGA PILIH BANTUAN -> KE BOS ===
     if (menungguPilihBantuan[pengirim]) {
       let pilihan = pesanKecil.toUpperCase();
       if (["PKH", "BPNT", "PBI-JK", "PBI JK", "PBI"].includes(pilihan)) {
@@ -138,7 +134,6 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // === WARGA ISI DATA UNTUK DESIL 5-10 (PERUBAHAN) ===
     if (menungguUpdateDesil[pengirim]) {
       let d = menungguUpdateDesil[pengirim];
       if (d.step === "kk") {
@@ -162,7 +157,6 @@ app.post('/webhook', async (req, res) => {
       if (d.step === "foto") return kirim(pengirim, "Kirim foto rumah (4-6 foto). Kalo udah, ketik: selesai");
     }
 
-    // === WARGA MINTA CEK DESIL - MINTA KK ===
     if (pesanKecil.includes("desil") && (pesanKecil.includes("cek") || pesanKecil.includes("berapa"))) {
       if (!pesanKecil.includes("kirim")) {
         menungguCekDesil[pengirim] = { step: "kk", kk: "", nama: "" };
@@ -170,7 +164,6 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // WARGA ISI KK UNTUK CEK DESIL
     if (menungguCekDesil[pengirim] && menungguCekDesil[pengirim].step === "kk") {
       let kk = pesan.replace(/[^0-9]/g, "");
       if (pesanKecil.includes("cek") && pesanKecil.includes("desil")) return;
@@ -179,7 +172,6 @@ app.post('/webhook', async (req, res) => {
       return kirim(pengirim, `No KK ${kk} tercatat.\n\nKirim Nama Kepala Keluarga.`);
     }
 
-    // WARGA ISI NAMA UNTUK CEK DESIL -> BARU KIRIM KE BOS
     if (menungguCekDesil[pengirim] && menungguCekDesil[pengirim].step === "nama") {
       menungguCekDesil[pengirim].nama = pesan;
       let d = menungguCekDesil[pengirim];
@@ -188,7 +180,6 @@ app.post('/webhook', async (req, res) => {
       return kirim(pengirim, "Data kamu sudah diteruskan ke Bos. Tunggu Bos cek desilnya.");
     }
 
-    // === TAMBAH OTAK ===
     if (pesanKecil === "tambah otak") {
       if (!isBisaNambahOtak(pengirim)) return kirim(pengirim, "Maaf, kamu belum punya izin nambah otak. Hubungi Bos.");
       menungguOtak[pengirim] = true;
@@ -200,7 +191,6 @@ app.post('/webhook', async (req, res) => {
       return kirim(pengirim, "Siap Bos! Otak baru udah kesimpen.");
     }
 
-    // === DEFAULT ===
     if (pesanKecil.includes("surat")) return kirim(pengirim, "Untuk surat, datang ke Kantor Desa Sungai Jalau bawa KTP & KK.");
     if (pesanKecil.includes("posyandu") || pesanKecil.includes("jadwal")) return kirim(pengirim, "Jadwal Posyandu: Selasa jam 9 di Balai Desa Sungai Jalau.");
     if (["halo","hai","assalamualaikum"].includes(pesanKecil)) return kirim(pengirim, "Halo! Selamat datang di Bot Desa Sungai Jalau. Mau tanya surat, jadwal posyandu, atau cek desil? Silahkan ketik aja.");
@@ -210,4 +200,4 @@ app.post('/webhook', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log("Bot jalan di port " + PORT));
+app.listen(PORT, () => console.log("Bot Desa Sungai Jalau jalan di port " + PORT));
