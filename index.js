@@ -1,64 +1,130 @@
-// index.js - BOT DESA SUNGAI JALAU - FINAL BOS
-// Ke Warga: Bapak / Ibu - NO BOS
-// Ke Bos: Pake BOS
 const express = require('express');
 const axios = require('axios');
 const app = express();
 app.use(express.json());
-const VERIFY_TOKEN = process.env.VERIFY_TOKEN || "desa_sungai_jalau_123";
+
+const VERIFY_TOKEN = "desa_sungai_jalau_123";
 const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-const PHONE_ID = process.env.PHONE_NUMBER_ID;
+const PHONE_NUMBER_ID = process.env.PHONE_NUMBER_ID;
+
+const NO_BOS = "6282283740582";
+const NO_KANTOR = "6285181929306";
+
+// DAFTAR ADMIN TAMBAHAN - CUMA BOS YANG BISA NGATUR
+let ADMIN_TAMBAHAN = [];
+
+// MODE BELAJAR
 let MODE_BOS = "AKTIF";
 let MEMORI_BARU = [];
-const NO_KANTOR = "6285181920306";
-const NO_BOS = "6282283740582";
-const SURAT_BIASA = ["sktm", "sku", "domisili", "kematian", "pindah", "usaha", "pengantar"];
-const KATA_KHUSUS = ["ribut", "ngamuk", "tanah", "dana", "bantuan", "ketemu", "penting", "desil"];
-function jawabKeWarga(nama, pesan) { return `Selamat siang Bapak / Ibu ${nama}, ${pesan}`; }
-function jawabKeBos(pesan) { return `Siap Bos, ${pesan} Bos!`; }
-async function kirimWA(no, pesan) {
-  if (!WHATSAPP_TOKEN || !PHONE_ID) { console.log("BELUM SET TOKEN BOS:", pesan); return; }
-  await axios.post(`https://graph.facebook.com/v18.0/${PHONE_ID}/messages`, { messaging_product: "whatsapp", to: no, text: { body: pesan } }, { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } });
+let menungguOtak = {}; // {no: true} lagi nunggu diajarin
+let menungguSurat = {};
+
+// DATA SURAT & KATA
+let SURAT_BIASA = ["surat keterangan usaha", "surat keterangan domisili", "surat keterangan tidak mampu"];
+let KATA_KHUSUS = ["posyandu", "jadwal", "surat"];
+
+function isBisaNambahOtak(no) {
+  return no === NO_BOS || no === NO_KANTOR || ADMIN_TAMBAHAN.includes(no);
 }
-app.get('/', (req, res) => { res.send('Bot Desa Sungai Jalau Aktif Bos!'); });
+
+async function kirim(no, teks) {
+  try {
+    await axios.post(`https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`, {
+      messaging_product: "whatsapp",
+      to: no,
+      type: "text",
+      text: { body: teks }
+    }, { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } });
+  } catch (e) { console.log("Gagal kirim:", e.response?.data || e.message); }
+}
+
+// WEBHOOK VERIFIKASI META
 app.get('/webhook', (req, res) => {
   const mode = req.query['hub.mode'];
   const token = req.query['hub.verify_token'];
   const challenge = req.query['hub.challenge'];
-  if (mode === 'subscribe' && token === VERIFY_TOKEN) { res.status(200).send(challenge); } else { res.sendStatus(403); }
+  if (mode === 'subscribe' && token === VERIFY_TOKEN) {
+    console.log("WEBHOOK TERVERIFIKASI");
+    res.status(200).send(challenge);
+  } else {
+    res.sendStatus(403);
+  }
 });
+
+// TERIMA PESAN
 app.post('/webhook', async (req, res) => {
+  res.sendStatus(200);
   try {
     const entry = req.body.entry?.[0];
     const changes = entry?.changes?.[0];
-    const msg = changes?.value?.messages?.[0];
-    if (!msg) return res.sendStatus(200);
-    const dari = msg.from;
-    const pesan = msg.text?.body || "";
-    const teks = pesan.toLowerCase();
-    const nama = changes.value.contacts?.[0]?.profile?.name || "Bapak / Ibu";
-    if (dari === NO_BOS) {
-      if (teks.includes("simpan ya") || teks.includes("simpan perangkat")) {
-        MEMORI_BARU.push(pesan);
-        await kirimWA(dari, jawabKeBos("udah gue simpen, nanti kalo warga nanya gue jawab pake ini"));
-      } else if (teks.includes("sibuk")) { MODE_BOS = "SIBUK"; await kirimWA(dari, jawabKeBos("MODE SIBUK AKTIF, semua gue lempar ke WA 3")); }
-      else if (teks.includes("aktif")) { MODE_BOS = "AKTIF"; await kirimWA(dari, jawabKeBos("MODE AKTIF lagi, yang desil balik ke lu")); }
-      return res.sendStatus(200);
+    const value = changes?.value;
+    const msg = value?.messages?.[0];
+    if (!msg || !msg.text) return;
+
+    const pengirim = msg.from;
+    let pesan = msg.text.body.trim();
+    let pesanKecil = pesan.toLowerCase();
+
+    // === 1. CUMA BOS YANG BISA TAMBAH / HAPUS ADMIN ===
+    if (pesanKecil.startsWith("tambah admin")) {
+      if (pengirim !== NO_BOS) return kirim(pengirim, "Maaf Bos, cuma Bos utama yang bisa nambah admin.");
+      let noBaru = pesan.replace(/tambah admin/i, "").replace(/[^0-9]/g, "");
+      if (noBaru.startsWith("0")) noBaru = "62" + noBaru.slice(1);
+      if (!noBaru) return kirim(pengirim, "Formatnya: tambah admin 0812xxxxxx");
+      if (!ADMIN_TAMBAHAN.includes(noBaru)) ADMIN_TAMBAHAN.push(noBaru);
+      return kirim(pengirim, `Siap Bos! Nomor ${noBaru} udah bisa nambah otak sekarang.`);
     }
-    if (MODE_BOS === "SIBUK") {
-      await kirimWA(NO_3, `Ada surat dari Bapak / Ibu ${nama}: ${pesan}. Tolong isi NOMOR SURATnya terus PRINT.`);
-      await kirimWA(dari, jawabKeWarga(nama, "permohonan Bapak / Ibu sudah kami teruskan ke petugas, mohon ditunggu."));
-    } else if (KATA_KHUSUS.some(k => teks.includes(k))) {
-      await kirimWA(NO_BOS, `BOS, INI KHUSUS / DESIL BOS! Dari Bapak / Ibu ${nama}: ${pesan}`);
-      await kirimWA(dari, jawabKeWarga(nama, "laporan Bapak / Ibu sudah kami teruskan ke Kepala Desa, mohon ditunggu."));
-    } else if (SURAT_BIASA.some(s => teks.includes(s))) {
-      await kirimWA(NO_3, `Ada surat baru dari Bapak / Ibu ${nama}: ${pesan}. Tolong isi NOMOR SURATnya terus PRINT.`);
-      await kirimWA(dari, jawabKeWarga(nama, "permohonan surat Bapak / Ibu sudah kami teruskan ke petugas."));
-    } else {
-      await kirimWA(dari, jawabKeWarga(nama, "silakan ketik NIK Bapak / Ibu untuk cek Desil, atau ketik jenis surat yang mau dibuat."));
+
+    if (pesanKecil.startsWith("hapus admin")) {
+      if (pengirim !== NO_BOS) return kirim(pengirim, "Maaf Bos, cuma Bos utama yang bisa hapus admin.");
+      let noHapus = pesan.replace(/hapus admin/i, "").replace(/[^0-9]/g, "");
+      if (noHapus.startsWith("0")) noHapus = "62" + noHapus.slice(1);
+      ADMIN_TAMBAHAN = ADMIN_TAMBAHAN.filter(n => n !== noHapus);
+      return kirim(pengirim, `Siap Bos! Nomor ${noHapus} udah gak bisa nambah otak lagi.`);
     }
-    res.sendStatus(200);
-  } catch (e) { console.log(e); res.sendStatus(200); }
+
+    if (pesanKecil === "lihat admin") {
+      if (pengirim !== NO_BOS) return kirim(pengirim, "Maaf, cuma Bos yang bisa liat.");
+      return kirim(pengirim, `Daftar yang bisa nambah otak:\n1. Bos: ${NO_BOS}\n2. Kantor: ${NO_KANTOR}\n3. Tambahan: ${ADMIN_TAMBAHAN.join(", ") || "belum ada"}`);
+    }
+
+    // === 2. MODE TAMBAH OTAK ===
+    if (pesanKecil === "tambah otak") {
+      if (!isBisaNambahOtak(pengirim)) return kirim(pengirim, "Maaf, kamu belum punya izin nambah otak. Hubungi Bos ya.");
+      menungguOtak[pengirim] = true;
+      return kirim(pengirim, "Siap Bos! Silahkan kirim ilmunya. Contoh: Kalo ada yang nanya jadwal posyandu, jawabnya hari Selasa jam 9 di Balai Desa");
+    }
+
+    if (menungguOtak[pengirim]) {
+      if (!isBisaNambahOtak(pengirim)) { delete menungguOtak[pengirim]; return; }
+      MEMORI_BARU.push(pesan);
+      delete menungguOtak[pengirim];
+      return kirim(pengirim, "Siap Bos! Otak baru udah kesimpen. Coba tanya lagi nanti, bot udah pinter.");
+    }
+
+    // === 3. JAWAB PAKE OTAK YANG UDAH DIAJARIN ===
+    for (let otak of MEMORI_BARU) {
+      // Cari kata kunci sederhana
+      let kata = otak.toLowerCase();
+      if (pesanKecil.includes("posyandu") && kata.includes("posyandu")) return kirim(pengirim, otak);
+      if (pesanKecil.includes("jadwal") && kata.includes("jadwal")) return kirim(pengirim, otak);
+    }
+
+    // === 4. JAWABAN DEFAULT ===
+    if (pesanKecil.includes("surat")) {
+      return kirim(pengirim, "Untuk surat, silahkan datang ke Kantor Desa Sungai Jalau bawa KTP & KK ya. Atau ketik jenis suratnya, misal: surat keterangan usaha");
+    }
+    if (pesanKecil.includes("posyandu") || pesanKecil.includes("jadwal")) {
+      return kirim(pengirim, "Jadwal Posyandu: Selasa jam 9 di Balai Desa Sungai Jalau. Kalo mau info lengkap, chat Kantor Desa ya.");
+    }
+    if (pesanKecil === "halo" || pesanKecil === "hai" || pesanKecil === "assalamualaikum") {
+      return kirim(pengirim, "Halo! Selamat datang di Bot Desa Sungai Jalau. Mau tanya surat, jadwal posyandu, atau info desa? Silahkan ketik aja.");
+    }
+
+    return kirim(pengirim, "Maaf, saya belum paham. Coba tanya soal surat atau jadwal posyandu ya. Atau hubungi Kantor Desa di 0851-8192-9306.");
+
+  } catch (e) { console.log(e); }
 });
+
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Bot jalan di ${PORT} Bos`));
+app.listen(PORT, () => console.log("Bot jalan di port " + PORT));
