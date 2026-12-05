@@ -1,7 +1,7 @@
-
 {
-  "name": "bot-desa-petapahan",
+  "name": "bot-desa-sungai-jalau",
   "version": "1.0.0",
+  "description": "Bot Desa Sungai Jalau",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
