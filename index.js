@@ -15,7 +15,7 @@ let MEMORI_BARU = [];
 let menungguOtak = {};
 
 // STATE
-let menungguCekDesil = {}; // no warga -> {step, kk, nama}
+let menungguCekDesil = {};
 let menungguPilihBantuan = {};
 let menungguUpdateDesil = {};
 
@@ -62,7 +62,7 @@ app.post('/webhook', async (req, res) => {
       let mediaId = msg.image?.id;
       menungguUpdateDesil[pengirim].foto.push(mediaId);
       let jml = menungguUpdateDesil[pengirim].foto.length;
-      if (jml < 4) return kirim(pengirim, `Foto ${jml} diterima. Kirim lagi ya, minimal 4 foto rumah. Kalo udah, ketik: selesai`);
+      if (jml < 4) return kirim(pengirim, `Foto ${jml} diterima. Kirim lagi, minimal 4 foto rumah. Kalo udah, ketik: selesai`);
       if (jml >= 4 && jml < 6) return kirim(pengirim, `Foto ${jml} diterima. Bisa tambah lagi sampe 6 foto, atau ketik: selesai untuk kirim ke Kantor.`);
       if (jml >= 6) {
         let d = menungguUpdateDesil[pengirim];
@@ -70,7 +70,7 @@ app.post('/webhook', async (req, res) => {
         for (let fid of d.foto) await kirimGambar(NO_KANTOR, fid, `Foto rumah - ${d.nama} - KK ${d.kk}`);
         await kirim(NO_BOS, `Notifikasi: No ${pengirim} mengajukan perubahan desil.`);
         delete menungguUpdateDesil[pengirim];
-        return kirim(pengirim, "Siap! 6 foto + data kamu sudah dikirim ke Kantor Desa. Terima kasih! 🙏");
+        return kirim(pengirim, "Data + foto kamu sudah dikirim ke Kantor Desa. Terima kasih!");
       }
       return;
     }
@@ -117,7 +117,7 @@ app.post('/webhook', async (req, res) => {
         return kirim(pengirim, `Siap Bos! Desil ${desil} sudah dikirim ke ${noWarga} + dikasih pilihan bantuan.`);
       } else if (desil >= 5 && desil <= 10) {
         menungguUpdateDesil[noWarga] = { step: "kk", kk: "", nama: "", foto: [] };
-        await kirim(noWarga, `Hasil cek desil kamu: DESIL ${desil}\n\nUntuk desil 5-10, silahkan isi kuesioner dulu di Kantor Desa ya.\n\nSetelah itu, kirim ke sini:\n1. No KK\n2. Nama Kepala Keluarga\n3. Foto rumah 4-6 foto\n\nKita mulai ya, kirim No KK kamu dulu.`);
+        await kirim(noWarga, `Hasil cek desil kamu: DESIL ${desil}\n\nUntuk desil 5-10, isi kuesioner di Kantor Desa.\n\nSetelah itu, kirim ke sini:\n1. No KK\n2. Nama Kepala Keluarga\n3. Foto rumah 4-6 foto\n\nKirim No KK kamu.`);
         return kirim(pengirim, `Siap Bos! Desil ${desil} sudah dikirim ke ${noWarga} + disuruh isi kuesioner.`);
       } else {
         return kirim(pengirim, "Desil harus 1-10 Bos.");
@@ -132,9 +132,9 @@ app.post('/webhook', async (req, res) => {
         let namaBantuan = pilihan === "PBI" ? "PBI-JK" : pilihan;
         await kirim(NO_BOS, `🔔 PENGAJUAN BANTUAN BARU BOS!\n\nDari: ${pengirim}\nDesil: ${desil}\nMengajukan: ${namaBantuan}\n\nTolong dicek ya Bos!`);
         delete menungguPilihBantuan[pengirim];
-        return kirim(pengirim, `Siap! Pengajuan ${namaBantuan} kamu (Desil ${desil}) sudah diteruskan ke Bos. Tunggu info selanjutnya ya. 🙏`);
+        return kirim(pengirim, `Pengajuan ${namaBantuan} kamu (Desil ${desil}) sudah diteruskan ke Bos. Tunggu info selanjutnya.`);
       } else {
-        return kirim(pengirim, "Pilih salah satu ya: ketik PKH / BPNT / PBI-JK");
+        return kirim(pengirim, "Pilih salah satu: ketik PKH / BPNT / PBI-JK");
       }
     }
 
@@ -144,53 +144,53 @@ app.post('/webhook', async (req, res) => {
       if (d.step === "kk") {
         d.kk = pesan.replace(/[^0-9]/g, "");
         d.step = "nama";
-        return kirim(pengirim, `No KK ${d.kk} dicatat.\n\nSekarang kirim Nama Kepala Keluarga ya.`);
+        return kirim(pengirim, `No KK ${d.kk} tercatat.\n\nKirim Nama Kepala Keluarga.`);
       }
       if (d.step === "nama") {
         d.nama = pesan;
         d.step = "foto";
-        return kirim(pengirim, `Nama: ${pesan} dicatat.\n\nSekarang kirim foto rumahnya ya, 4-6 foto. Kirim satu-satu. Kalo udah, ketik: selesai`);
+        return kirim(pengirim, `Nama: ${pesan} tercatat.\n\nKirim foto rumah, 4-6 foto. Kirim satu-satu. Kalo udah, ketik: selesai`);
       }
       if (d.step === "foto" && pesanKecil === "selesai") {
-        if (d.foto.length < 4) return kirim(pengirim, `Baru ${d.foto.length} foto. Minimal 4 foto ya, kirim lagi.`);
+        if (d.foto.length < 4) return kirim(pengirim, `Baru ${d.foto.length} foto. Minimal 4 foto, kirim lagi.`);
         await kirim(NO_KANTOR, `🔔 PENGAJUAN PERUBAHAN DESIL (5-10)\n\nDari: ${pengirim}\nNo KK: ${d.kk}\nNama Kepala Keluarga: ${d.nama}\nFoto rumah: ${d.foto.length} foto, dikirim di bawah ini.`);
         for (let fid of d.foto) await kirimGambar(NO_KANTOR, fid, `Foto rumah - ${d.nama} - KK ${d.kk}`);
         await kirim(NO_BOS, `Notifikasi: No ${pengirim} mengajukan perubahan desil.`);
         delete menungguUpdateDesil[pengirim];
-        return kirim(pengirim, "Siap! Data + foto kamu sudah dikirim ke Kantor Desa. Terima kasih! 🙏");
+        return kirim(pengirim, "Data + foto kamu sudah dikirim ke Kantor Desa. Terima kasih!");
       }
-      if (d.step === "foto") return kirim(pengirim, "Kirim foto rumahnya dulu ya (4-6 foto). Kalo udah, ketik: selesai");
+      if (d.step === "foto") return kirim(pengirim, "Kirim foto rumah (4-6 foto). Kalo udah, ketik: selesai");
     }
 
-    // === WARGA MINTA CEK DESIL - MINTA KK DULU ===
+    // === WARGA MINTA CEK DESIL - MINTA KK ===
     if (pesanKecil.includes("desil") && (pesanKecil.includes("cek") || pesanKecil.includes("berapa"))) {
       if (!pesanKecil.includes("kirim")) {
         menungguCekDesil[pengirim] = { step: "kk", kk: "", nama: "" };
-        return kirim(pengirim, "Siap! Untuk cek desil, kirim dulu No KK kamu ya.\n\nContoh: 140101xxxxxx");
+        return kirim(pengirim, "Untuk cek desil, kirim No KK kamu.\n\nContoh: 140101xxxxxx");
       }
     }
 
-    // WARGA LAGI PROSES CEK DESIL - ISI KK
+    // WARGA ISI KK UNTUK CEK DESIL
     if (menungguCekDesil[pengirim] && menungguCekDesil[pengirim].step === "kk") {
       let kk = pesan.replace(/[^0-9]/g, "");
       if (pesanKecil.includes("cek") && pesanKecil.includes("desil")) return;
       menungguCekDesil[pengirim].kk = kk;
       menungguCekDesil[pengirim].step = "nama";
-      return kirim(pengirim, `No KK ${kk} dicatat.\n\nSekarang kirim Nama Kepala Keluarga ya.`);
+      return kirim(pengirim, `No KK ${kk} tercatat.\n\nKirim Nama Kepala Keluarga.`);
     }
 
-    // WARGA LAGI PROSES CEK DESIL - ISI NAMA -> BARU KIRIM KE BOS
+    // WARGA ISI NAMA UNTUK CEK DESIL -> BARU KIRIM KE BOS
     if (menungguCekDesil[pengirim] && menungguCekDesil[pengirim].step === "nama") {
       menungguCekDesil[pengirim].nama = pesan;
       let d = menungguCekDesil[pengirim];
       await kirim(NO_BOS, `🔔 ADA YANG MAU CEK DESIL BOS!\n\nNomor WA: ${pengirim}\nNo KK: ${d.kk}\nNama Kepala Keluarga: ${d.nama}\n\nTolong dicek ya Bos!\nBalas dengan: kirim desil ${pengirim} [angka 1-10]`);
       delete menungguCekDesil[pengirim];
-      return kirim(pengirim, "Siap! Data kamu sudah diteruskan ke Bos. Tunggu Bos cek desilnya ya. 🙏");
+      return kirim(pengirim, "Data kamu sudah diteruskan ke Bos. Tunggu Bos cek desilnya.");
     }
 
     // === TAMBAH OTAK ===
     if (pesanKecil === "tambah otak") {
-      if (!isBisaNambahOtak(pengirim)) return kirim(pengirim, "Maaf, kamu belum punya izin nambah otak. Hubungi Bos ya.");
+      if (!isBisaNambahOtak(pengirim)) return kirim(pengirim, "Maaf, kamu belum punya izin nambah otak. Hubungi Bos.");
       menungguOtak[pengirim] = true;
       return kirim(pengirim, "Siap Bos! Silahkan kirim ilmunya.");
     }
@@ -201,10 +201,10 @@ app.post('/webhook', async (req, res) => {
     }
 
     // === DEFAULT ===
-    if (pesanKecil.includes("surat")) return kirim(pengirim, "Untuk surat, silahkan datang ke Kantor Desa Sungai Jalau bawa KTP & KK ya.");
+    if (pesanKecil.includes("surat")) return kirim(pengirim, "Untuk surat, datang ke Kantor Desa Sungai Jalau bawa KTP & KK.");
     if (pesanKecil.includes("posyandu") || pesanKecil.includes("jadwal")) return kirim(pengirim, "Jadwal Posyandu: Selasa jam 9 di Balai Desa Sungai Jalau.");
     if (["halo","hai","assalamualaikum"].includes(pesanKecil)) return kirim(pengirim, "Halo! Selamat datang di Bot Desa Sungai Jalau. Mau tanya surat, jadwal posyandu, atau cek desil? Silahkan ketik aja.");
-    return kirim(pengirim, "Maaf, saya belum paham. Coba tanya soal surat, jadwal posyandu, atau cek desil ya.");
+    return kirim(pengirim, "Maaf, saya belum paham. Coba tanya soal surat, jadwal posyandu, atau cek desil.");
 
   } catch (e) { console.log(e); }
 });
