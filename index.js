@@ -16,7 +16,7 @@ let ADMIN_TAMBAHAN = [];
 // MODE BELAJAR
 let MODE_BOS = "AKTIF";
 let MEMORI_BARU = [];
-let menungguOtak = {}; // {no: true} lagi nunggu diajarin
+let menungguOtak = {};
 let menungguSurat = {};
 
 // DATA SURAT & KATA
@@ -72,7 +72,9 @@ app.post('/webhook', async (req, res) => {
       if (noBaru.startsWith("0")) noBaru = "62" + noBaru.slice(1);
       if (!noBaru) return kirim(pengirim, "Formatnya: tambah admin 0812xxxxxx");
       if (!ADMIN_TAMBAHAN.includes(noBaru)) ADMIN_TAMBAHAN.push(noBaru);
-      return kirim(pengirim, `Siap Bos! Nomor ${noBaru} udah bisa nambah otak sekarang.`);
+      // KIRIM NOTIF KE NOMOR BARU
+      await kirim(noBaru, "Halo! Selamat, kamu sekarang jadi Admin Bot Desa Sungai Jalau. ✅\n\nKamu bisa nambah otak bot dengan ketik: tambah otak\n\nTerima kasih sudah bantu Desa! 🙏");
+      return kirim(pengirim, `Siap Bos! Nomor ${noBaru} udah bisa nambah otak sekarang dan udah gue kirimin pesan.`);
     }
 
     if (pesanKecil.startsWith("hapus admin")) {
@@ -80,7 +82,9 @@ app.post('/webhook', async (req, res) => {
       let noHapus = pesan.replace(/hapus admin/i, "").replace(/[^0-9]/g, "");
       if (noHapus.startsWith("0")) noHapus = "62" + noHapus.slice(1);
       ADMIN_TAMBAHAN = ADMIN_TAMBAHAN.filter(n => n !== noHapus);
-      return kirim(pengirim, `Siap Bos! Nomor ${noHapus} udah gak bisa nambah otak lagi.`);
+      // KIRIM NOTIF NONAKTIF KE NOMOR YANG DIHAPUS
+      await kirim(noHapus, "Halo! Terima kasih sudah bantu jadi Admin Bot Desa Sungai Jalau. 🙏\n\nAkses nambah otak kamu sudah dinonaktifkan oleh Bos. Terima kasih!");
+      return kirim(pengirim, `Siap Bos! Nomor ${noHapus} udah gak bisa nambah otak lagi dan udah gue kirimin pesan.`);
     }
 
     if (pesanKecil === "lihat admin") {
@@ -104,7 +108,6 @@ app.post('/webhook', async (req, res) => {
 
     // === 3. JAWAB PAKE OTAK YANG UDAH DIAJARIN ===
     for (let otak of MEMORI_BARU) {
-      // Cari kata kunci sederhana
       let kata = otak.toLowerCase();
       if (pesanKecil.includes("posyandu") && kata.includes("posyandu")) return kirim(pengirim, otak);
       if (pesanKecil.includes("jadwal") && kata.includes("jadwal")) return kirim(pengirim, otak);
