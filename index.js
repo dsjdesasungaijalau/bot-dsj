@@ -10,8 +10,8 @@ const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 const PHONE_ID = process.env.PHONE_NUMBER_ID;
 let MODE_BOS = "AKTIF";
 let MEMORI_BARU = [];
-const NO_3 = "62812-WA-3-KANTOR";
-const NO_BOS = "082283740582";
+const NO_3 = "6285181920306";
+const NO_BOS = "6282283740582";
 const SURAT_BIASA = ["sktm", "sku", "domisili", "kematian", "pindah", "usaha", "pengantar"];
 const KATA_KHUSUS = ["ribut", "ngamuk", "tanah", "dana", "bantuan", "ketemu", "penting", "desil"];
 function jawabKeWarga(nama, pesan) { return `Selamat siang Bapak / Ibu ${nama}, ${pesan}`; }
