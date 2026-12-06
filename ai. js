@@ -1,23 +1,37 @@
-function bersih(t) {
-  return t.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
-}
+const { GEMINI_KEY, NAMA_KANTOR } = require("./config");
 
-function artikan(pesan) {
-  let p = bersih(pesan);
-
-  if (p.includes("salam") || p.includes("slm") || p.includes("assalam") || p.includes("asalam") || p.includes("askm") || p.includes("samlikum") || p.includes("pagi") || p.includes("siang") || p.includes("malam") || p.includes("halo") || p.includes("hai") || p.includes("hei") || p.includes("hi")) return "salam";
-
-  if (p.includes("desil") || p.includes("dsl") || p.includes("dtks") || p.includes("dtsn") || p.includes("dts") || p.includes("dtsk") || p.includes("bantuan") || p.includes("bansos") || p.includes("pkh") || p.includes("bpnt")) return "desil";
-
-  if (p.includes("surat") || p.includes("srt") || p.includes("domisili") || p.includes("dmisi") || p.includes("mampu") || p.includes("usaha")) return "surat";
-
-  if (["ya","iya","y","oke","ok","betul","benar","siap"].includes(p) || p.includes("ya ") || p.includes(" iya")) return "ya";
-
-  if (["tidak","ga","gak","nggak","ngga","batal","salah","bukan"].includes(p) || p.includes("tidak") || p.includes("batal")) return "tidak";
-
-  if (p.includes("cek") || p.includes("ck") || p.includes("liat") || p.includes("lihat")) return "cek";
-
+async function artikan(p) {
+  p = p.toLowerCase();
+  if (p.includes("assalam") || p.includes("salam") || p.includes("halo") || p.includes("hai") || p.includes("selamat")) return "salam";
+  if (["ya","iya","iye","betul","oke","ok","setuju","mau","lanjut"].includes(p.trim())) return "ya";
+  if (["tidak","gak","nggak","ga","batal","tidak"].includes(p.trim())) return "tidak";
   return "lain";
 }
 
-module.exports = { artikan };
+// INI AI NYA BOS, YANG JAWAB SEMUA PERTANYAAN NASIONAL BOS
+async function tanyaAI(pesan) {
+  try {
+    let prompt = `Kamu adalah admin WhatsApp ${NAMA_KANTOR}, ramah, sopan, pakai Bahasa Indonesia sederhana.
+Tugas kamu jawab pertanyaan warga soal bantuan sosial nasional: Desil, DTSN, PKH, BPNT, PBI-JK, KIP, BLT, Bansos, cara cek, syarat, kenapa belum dapat, dll.
+Aturan WAJIB:
+- JANGAN PERNAH bilang "belum paham", "tidak tahu", "coba ketik lain".
+- Jawab langsung, jelas, singkat, maksimal 5 baris.
+- Kalau soal Desil: jelaskan Desil 1 paling miskin sampai Desil 10 paling mampu, Desil 1-4 bisa dapat bantuan.
+- Kalau soal kenapa belum dapat: jelaskan mungkin Desil 5-10, data belum update, atau belum terdaftar DTSN, suruh cek ke kantor.
+- Akhiri dengan tawaran: "Mau saya bantu cek Desil / buat Surat?"
+Pertanyaan warga: ${pesan}`;
+
+    let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    });
+    let data = await res.json();
+    let jawab = data.candidates?.[0]?.content?.parts?.[0]?.text;
+    return jawab || "Maaf, sinyal lagi jelek. Coba ketik lagi ya.";
+  } catch (e) {
+    return "Maaf, AI lagi sibuk. Coba ketik lagi: CEK DESIL atau SURAT";
+  }
+}
+
+module.exports = { artikan, tanyaAI };
