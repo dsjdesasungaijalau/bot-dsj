@@ -1,1 +1,30 @@
-gehsh
+const { kirim } = require("./kirim");
+const { antrian, dataWarga } = require("./otak");
+
+async function handleSurat(pengirim, pesan, p) {
+  if (p.includes("surat")) {
+    await kirim(pengirim, "Mau buat surat apa?\n1. Surat Domisili\n2. Surat Tidak Mampu\n3. Surat Usaha\n\nKetik, contoh: SURAT DOMISILI");
+    return true;
+  }
+  if (p.includes("surat domisili") || p.includes("surat tidak mampu") || p.includes("surat usaha")) {
+    await kirim(pengirim, `Baik, ${pesan}.\nSilahkan kirim nama lengkap Anda:`);
+    dataWarga[pengirim] = { jenisSurat: pesan };
+    antrian[pengirim] = "tunggu_nama_surat";
+    return true;
+  }
+  if (antrian[pengirim] === "tunggu_nama_surat") {
+    await kirim(pengirim, `Nama ${pesan} sudah dicatat.\nSilahkan kirim NIK Anda (16 angka), cukup ketik angkanya saja, tidak perlu kirim foto KTP:`);
+    dataWarga[pengirim].nama = pesan;
+    antrian[pengirim] = "tunggu_nik_surat";
+    return true;
+  }
+  if (antrian[pengirim] === "tunggu_nik_surat") {
+    await kirim(pengirim, `NIK ${pesan} sudah dicatat.\n\nSudah benar? Ketik: YA\nSalah? Ketik: TIDAK`);
+    dataWarga[pengirim].nik = pesan;
+    antrian[pengirim] = "tunggu_ya_tidak";
+    return true;
+  }
+  return false;
+}
+
+module.exports = { handleSurat };
