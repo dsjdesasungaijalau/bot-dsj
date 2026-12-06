@@ -3,8 +3,8 @@ const app = express();
 app.use(express.json());
 
 const { kirim } = require("./kirim");
-const { artikan } = require("./ai");
-const { antrian, dataWarga, geserMap } = require("./otak");
+const { artikan, tanyaAI } = require("./ai");
+const { antrian, dataWarga, geserMap, otakTambahan, cariOtak } = require("./otak");
 const { handleDtks } = require("./dtks");
 const { handleSurat } = require("./surat-menyurat");
 const { NO_BOS, VERIFY_TOKEN, NAMA_KANTOR } = require("./config");
@@ -20,7 +20,7 @@ app.post("/webhook", async (req, res) => {
   let pengirim = msg.from;
 
   if (msg.type !== "text") {
-    await kirim(pengirim, "Jangan kirim foto, cukup ketik saja. Jika NIK, ketik angkanya saja.");
+    await kirim(pengirim, "Jangan kirim foto, cukup ketik saja.");
     return res.sendStatus(200);
   }
 
@@ -35,6 +35,19 @@ app.post("/webhook", async (req, res) => {
     return res.sendStatus(200);
   }
 
+  // TAMBAH OTAK LEWAT WA - KHUSUS LU BOS
+  if (pengirim === NO_BOS && p.startsWith("tambah otak:")) {
+    let isi = pesan.split(":").slice(1).join(":").trim();
+    let pisah = isi.split("=");
+    if (pisah.length >= 2) {
+      let kunci = pisah[0].toLowerCase().trim();
+      let jawab = pisah.slice(1).join("=").trim();
+      otakTambahan[kunci] = jawab;
+      await kirim(NO_BOS, `Otak ditambah Bos:\n${kunci} = ${jawab}`);
+    }
+    return res.sendStatus(200);
+  }
+
   // YA / TIDAK
   if (antrian[pengirim] === "tunggu_ya_tidak") {
     let maksud = artikan(p);
@@ -46,13 +59,12 @@ app.post("/webhook", async (req, res) => {
     }
     if (maksud === "tidak") {
       await kirim(pengirim, "Baik, dibatalkan. Silahkan ketik lagi dari awal.");
-      delete antrian[pengirim];
-      delete dataWarga[pengirim];
+      delete antrian[pengirim]; delete dataWarga[pengirim];
       return res.sendStatus(200);
     }
   }
 
-  // SALAM DARI WARGA
+  // SALAM
   if (artikan(p) === "salam") {
     await kirim(pengirim, `Waalaikumsalam Warahmatullahi Wabarakatuh\n\nSelamat datang di ${NAMA_KANTOR}\n\nAda yang bisa saya bantu?\nKetik: CEK DESIL\nKetik: SURAT`);
     return res.sendStatus(200);
@@ -61,9 +73,14 @@ app.post("/webhook", async (req, res) => {
   if (await handleDtks(pengirim, pesan, p)) return res.sendStatus(200);
   if (await handleSurat(pengirim, pesan, p)) return res.sendStatus(200);
 
-  // KALO NYELONONG / GAK JELAS
-  await kirim(pengirim, `Assalamu'alaikum\n\nSelamat datang di ${NAMA_KANTOR}\n\nAda yang bisa saya bantu?\nSilahkan ketik:\nCEK DESIL\natau\nSURAT`);
-  res.sendStatus(200);
+  // CEK OTAK TAMBAHAN DULU BOS
+  let ingat = cariOtak(p);
+  if (ingat) { await kirim(pengirim, ingat); return res.sendStatus(200); }
+
+  // INI KUNCINYA BOS - KALO GAK KENAL, LEMPAR KE AI, JANGAN KE MENU LAGI BOS!
+  let jawabanAI = await tanyaAI(pesan);
+  await kirim(pengirim, jawabanAI);
+  return res.sendStatus(200);
 });
 
 app.listen(3000, () => console.log("BOT JALAN"));
