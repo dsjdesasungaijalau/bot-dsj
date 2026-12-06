@@ -1,1 +1,5 @@
-fghh
+let antrian = {};
+let dataWarga = {};
+let geserMap = {};
+
+module.exports = { antrian, dataWarga, geserMap };
