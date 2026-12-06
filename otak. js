@@ -1,5 +1,13 @@
 let antrian = {};
 let dataWarga = {};
 let geserMap = {};
+let otakTambahan = {}; // Cuma buat yang lu tambah lewat WA bos
 
-module.exports = { antrian, dataWarga, geserMap };
+function cariOtak(p) {
+  for (let kunci in otakTambahan) {
+    if (p.includes(kunci)) return otakTambahan[kunci];
+  }
+  return null;
+}
+
+module.exports = { antrian, dataWarga, geserMap, otakTambahan, cariOtak };
