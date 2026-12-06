@@ -1,11 +1,23 @@
-// AI SEDERHANA BOS, BIAR GAK "MAAF SAYA BELUM PAHAM" MULU BOS
-function artikan(pesanKecil) {
-  if (pesanKecil.includes("desil") || pesanKecil.includes("dtsn") || pesanKecil.includes("dtks")) return "desil";
-  if (pesanKecil.includes("surat")) return "surat";
-  if (pesanKecil === "ya" || pesanKecil === "iya" || pesanKecil === "yaa" || pesanKecil === "y" || pesanKecil === "oke" || pesanKecil === "ok") return "ya";
-  if (pesanKecil === "tidak" || pesanKecil === "ga" || pesanKecil === "gak" || pesanKecil === "nggak" || pesanKecil === "batal") return "tidak";
-  if (pesanKecil.includes("cek")) return "cek";
-  if (pesanKecil.includes("halo") || pesanKecil.includes("hai") || pesanKecil.includes("assalam")) return "halo";
+function bersih(t) {
+  return t.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+}
+
+function artikan(pesan) {
+  let p = bersih(pesan);
+
+  if (p.includes("salam") || p.includes("slm") || p.includes("assalam") || p.includes("asalam") || p.includes("askm") || p.includes("samlikum") || p.includes("pagi") || p.includes("siang") || p.includes("malam") || p.includes("halo") || p.includes("hai") || p.includes("hei") || p.includes("hi")) return "salam";
+
+  if (p.includes("desil") || p.includes("dsl") || p.includes("dtks") || p.includes("dtsn") || p.includes("dts") || p.includes("dtsk") || p.includes("bantuan") || p.includes("bansos") || p.includes("pkh") || p.includes("bpnt")) return "desil";
+
+  if (p.includes("surat") || p.includes("srt") || p.includes("domisili") || p.includes("dmisi") || p.includes("mampu") || p.includes("usaha")) return "surat";
+
+  if (["ya","iya","y","oke","ok","betul","benar","siap"].includes(p) || p.includes("ya ") || p.includes(" iya")) return "ya";
+
+  if (["tidak","ga","gak","nggak","ngga","batal","salah","bukan"].includes(p) || p.includes("tidak") || p.includes("batal")) return "tidak";
+
+  if (p.includes("cek") || p.includes("ck") || p.includes("liat") || p.includes("lihat")) return "cek";
+
   return "lain";
 }
+
 module.exports = { artikan };
