@@ -1,1 +1,11 @@
-fggg
+// AI SEDERHANA BOS, BIAR GAK "MAAF SAYA BELUM PAHAM" MULU BOS
+function artikan(pesanKecil) {
+  if (pesanKecil.includes("desil") || pesanKecil.includes("dtsn") || pesanKecil.includes("dtks")) return "desil";
+  if (pesanKecil.includes("surat")) return "surat";
+  if (pesanKecil === "ya" || pesanKecil === "iya" || pesanKecil === "yaa" || pesanKecil === "y" || pesanKecil === "oke" || pesanKecil === "ok") return "ya";
+  if (pesanKecil === "tidak" || pesanKecil === "ga" || pesanKecil === "gak" || pesanKecil === "nggak" || pesanKecil === "batal") return "tidak";
+  if (pesanKecil.includes("cek")) return "cek";
+  if (pesanKecil.includes("halo") || pesanKecil.includes("hai") || pesanKecil.includes("assalam")) return "halo";
+  return "lain";
+}
+module.exports = { artikan };
