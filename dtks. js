@@ -1,1 +1,34 @@
-gahah
+const { kirim } = require("./kirim");
+const { antrian, dataWarga } = require("./otak");
+
+async function handleDtks(pengirim, pesan, p) {
+  if (p.includes("itu apa") || p.includes("apa itu") || p === "desil" || p === "dtks") {
+    await kirim(pengirim, "Desil / DTKS / DTSN adalah Data Tunggal Sosial Ekonomi Nasional, data untuk menentukan penerima bantuan.\n\nKetik: CEK DESIL\nKetik: AJUKAN DESIL");
+    return true;
+  }
+  if (p.includes("cek desil") || p.includes("cek dtks") || p.includes("cek dts")) {
+    await kirim(pengirim, "Silahkan kirim NIK Anda (16 angka):");
+    antrian[pengirim] = "tunggu_nik_desil";
+    return true;
+  }
+  if (p.includes("ajukan desil")) {
+    await kirim(pengirim, "Silahkan kirim nama lengkap Anda:");
+    antrian[pengirim] = "tunggu_nama_desil";
+    return true;
+  }
+  if (antrian[pengirim] === "tunggu_nik_desil") {
+    await kirim(pengirim, `NIK ${pesan} sudah dicatat.\n\nSudah benar? Ketik: YA\nSalah? Ketik: TIDAK`);
+    dataWarga[pengirim] = { nik: pesan };
+    antrian[pengirim] = "tunggu_ya_tidak";
+    return true;
+  }
+  if (antrian[pengirim] === "tunggu_nama_desil") {
+    await kirim(pengirim, `Nama ${pesan} sudah dicatat.\nSilahkan kirim NIK Anda (16 angka):`);
+    dataWarga[pengirim] = { nama: pesan };
+    antrian[pengirim] = "tunggu_nik_desil";
+    return true;
+  }
+  return false;
+}
+
+module.exports = { handleDtks };
