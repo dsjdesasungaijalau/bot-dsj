@@ -1,13 +1,55 @@
-let antrian = {};
-let dataWarga = {};
-let geserMap = {};
-let otakTambahan = {}; // Cuma buat yang lu tambah lewat WA bos
+// ================= otak.js BOS - UDAH ADA NAMA_WARGA BOS =================
+const { NO_BOS, NO_KANTOR } = require('./config');
 
-function cariOtak(p) {
-  for (let kunci in otakTambahan) {
-    if (p.includes(kunci)) return otakTambahan[kunci];
-  }
-  return null;
+let ADMIN_TAMBAHAN = [];
+let MEMORI_BARU = [];
+let NAMA_WARGA = {};
+let menungguOtak = {};
+let menungguMauAjukan = {};
+let menungguPilihBantuan = {};
+let menungguKonfirmasiUpdate = {};
+let menungguUpdateDesil = {};
+let menungguPindahDomisili = {};
+let menungguCekDesil = {};
+let lastChatWarga = {};
+let pendingKirimDesil = null;
+let modeManual = {};
+let hitungGagal = {};
+let bosAktifChat = null;
+let listManualOrder = [];
+let lastPesanManual = {};
+
+function tambahKeAntrian(no) { if (!listManualOrder.includes(no)) listManualOrder.push(no); }
+function hapusDariAntrian(no) {
+  listManualOrder = listManualOrder.filter(n => n !== no);
+  if (bosAktifChat === no) bosAktifChat = null;
+  delete lastPesanManual[no];
 }
+function listManualText() {
+  if (listManualOrder.length === 0) return "Belum ada yang antri chat manual bos, kosong bos.";
+  let teks = `Yang lagi antri chat manual bos:\n\n`;
+  listManualOrder.forEach((no, i) => {
+    let nama = NAMA_WARGA[no] ? ` (${NAMA_WARGA[no]})` : "";
+    let tandanya = (bosAktifChat === no) ? " ✅ LAGI LU PILIH" : "";
+    teks += `${i + 1}. ${no}${nama}${tandanya}\nPesan terakhir: ${lastPesanManual[no] || "-"}\n\n`;
+  });
+  teks += `Cara pilih bos:\nKetik: pilih 1 / pilih 2 / pilih 3`;
+  return teks;
+}
+function isBos(no) { return no === NO_BOS || no === NO_KANTOR || ADMIN_TAMBAHAN.includes(no); }
+function isBisaNambahOtak(no) { return no === NO_BOS || no === NO_KANTOR || ADMIN_TAMBAHAN.includes(no); }
+function bisaKirimGratis(no) {
+  if (!lastChatWarga[no]) return false;
+  return (Date.now() - lastChatWarga[no]) < 24 * 60 * 60 * 1000;
+}
+function getNama(no) { return NAMA_WARGA[no] || no; }
 
-module.exports = { antrian, dataWarga, geserMap, otakTambahan, cariOtak };
+module.exports = {
+  ADMIN_TAMBAHAN, MEMORI_BARU, NAMA_WARGA,
+  menungguOtak, menungguMauAjukan, menungguPilihBantuan, menungguKonfirmasiUpdate,
+  menungguUpdateDesil, menungguPindahDomisili, menungguCekDesil, lastChatWarga,
+  modeManual, hitungGagal, listManualOrder, lastPesanManual,
+  tambahKeAntrian, hapusDariAntrian, listManualText, isBos, isBisaNambahOtak, bisaKirimGratis, getNama,
+  getBosAktif: () => bosAktifChat, setBosAktif: (v) => { bosAktifChat = v; },
+  getPending: () => pendingKirimDesil, setPending: (v) => { pendingKirimDesil = v; }
+};
