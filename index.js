@@ -4,14 +4,15 @@ const fs = require('fs');
 const app = express();
 app.use(express.json());
 
+// AMBIL NAMA AI DARI ENV LU, PERSIS KAYAK DI SCREENSHOT LU
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
 const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_ID;
 const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY; // INI NAMANYA, SAMA KAYAK DI RENDER LU
 
 // NARIK AUTO DARI FILE menu.js + FILE LAIN
-// Cuma baca, gak ganggu file lain
 const DAUN = {};
 for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !== 'index.js')) {
   try {
@@ -36,14 +37,19 @@ async function kirim(no, teks) {
   } catch (e) { console.log("Gagal kirim:", e.response?.data || e.message); }
 }
 
+// AI NYA UDAH GUA BENERIN NAMANYA
 async function jawabAI(pesan) {
+  if (!GEMINI_API_KEY) {
+    console.log("AI error: GEMINI_API_KEY kosong di ENV");
+    return null;
+  }
   try {
-    const r = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+    const r = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`, {
       contents: [{ parts: [{ text: `Kamu pegawai Digital Sungai Jalau yang sabar. Jawab sopan, singkat max 3 kalimat. Pesan: "${pesan}"` }] }]
     });
     return r.data.candidates[0].content.parts[0].text;
   } catch (e) {
-    console.log("AI error:", e.message);
+    console.log("AI error:", e.response?.data?.error?.message || e.message);
     return null;
   }
 }
@@ -111,7 +117,7 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // NARIK AUTO DARI FILE LAIN - surat.js, posyandu.js, dll
+    // NARIK AUTO DARI FILE LAIN
     for (let nama of Object.keys(DAUN)) {
       if (nama === 'menu') continue;
       if (kecil.includes(nama)) {
