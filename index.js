@@ -1,29 +1,26 @@
-// index.js - DIGITAL SUNGAI JALAU - TERBARU
+// index.js - DIGITAL SUNGAI JALAU - TERBARU + PELAYANAN
 const express = require('express');
 const axios = require('axios');
 const app = express();
 app.use(express.json());
 
-// NAMA SESUAI RENDER LU - JANGAN DIGANTI LAGI
+// NAMA SESUAI RENDER LU
 const TOKEN = process.env.WHATSAPP_TOKEN || process.env.TOKEN;
 const VERIFY = process.env.VERIFY_TOKEN;
 const PHONE_ID = process.env.WHATSAPP_PHONE_ID || process.env.PHONE_NUMBER_ID;
 const NO_BOS = process.env.NO_BOS || process.env.WHATSAPP_NO_BOS || '';
 const NO_KANTOR = process.env.NO_KANTOR || process.env.WHATSAPP_NO_KANTOR || '';
 
-console.log('TOKEN kebaca?', TOKEN ? 'ADA, awal: ' + TOKEN.substring(0, 5) : 'KOSONG!');
-console.log('PHONE_ID kebaca?', PHONE_ID ? 'ADA: ' + PHONE_ID : 'KOSONG!');
-
 let menuMod = {};
 let suratMod = {};
 let dtksMod = {};
 let posyanduMod = {};
-let pelayananMod = {};
+let pelayananMod = {}; // <-- TAMBAHAN PELAYANAN
 try { menuMod = require('./menu.js'); } catch(e) {}
 try { suratMod = require('./surat.js'); } catch(e) {}
 try { dtksMod = require('./dtks.js'); } catch(e) {}
 try { posyanduMod = require('./posyandu.js'); } catch(e) {}
-try { pelayananMod = require('./pelayanan.js'); } catch(e) {}
+try { pelayananMod = require('./pelayanan.js'); } catch(e) {} // <-- TAMBAHAN PELAYANAN
 
 const state = {};
 
@@ -97,6 +94,7 @@ app.post('/webhook', async (req, res) => {
         else await kirimPesan(dari, 'Menu Posyandu belum dibuat');
         return;
       }
+      // --- TAMBAHAN PELAYANAN - MENU 4 ---
       if (teks === '4') {
         state[dari] = { menu: 'pelayanan' };
         if (pelayananMod.kirimMenuPelayanan) await pelayananMod.kirimMenuPelayanan(dari, kirimPesan);
@@ -131,13 +129,9 @@ app.post('/webhook', async (req, res) => {
       return;
     }
 
-    // FIX ERROR NIK: 2 - Kalo NIK nya pendek, jangan diteruskan
     if (s.menu === 'dtks_desil') {
       if (teks.length < 10) {
-        await kirimPesan(dari, `NIK nya kurang lengkap kak, ketik NIK 16 digit ya kak 🙏
-Contoh: 1234567890123456
-
-Atau ketik 0 untuk kembali.`);
+        await kirimPesan(dari, `NIK nya kurang lengkap kak, ketik NIK 16 digit ya kak 🙏`);
         return;
       }
       await dtksMod.prosesDTKS(dari, teks, 'CEK DESIL', kirimPesan, NO_BOS, NO_KANTOR);
@@ -146,10 +140,7 @@ Atau ketik 0 untuk kembali.`);
     }
     if (s.menu === 'dtks_daftar') {
       if (teks.length < 10) {
-        await kirimPesan(dari, `NIK nya kurang lengkap kak, ketik NIK 16 digit ya kak 🙏
-Contoh: 1234567890123456
-
-Atau ketik 0 untuk kembali.`);
+        await kirimPesan(dari, `NIK nya kurang lengkap kak, ketik NIK 16 digit ya kak 🙏`);
         return;
       }
       await dtksMod.prosesDTKS(dari, teks, 'CEK DAFTAR DTKS', kirimPesan, NO_BOS, NO_KANTOR);
@@ -166,7 +157,8 @@ Atau ketik 0 untuk kembali.`);
       return;
     }
 
-    if (s.menu === 'pelayanan' || s.menu.startsWith('pelayanan_')) {
+    // --- TAMBAHAN PELAYANAN - HANDLE NYA ---
+    if (s.menu === 'pelayanan' || s.menu === 'pelayanan_lapor' || s.menu === 'pelayanan_tanya') {
       if (pelayananMod.handlePelayanan) {
         await pelayananMod.handlePelayanan(dari, teks, state, kirimPesan, NO_BOS, NO_KANTOR, kirimMenuUtama);
         return;
