@@ -1,14 +1,18 @@
-// index.js - DIGITAL SUNGAI JALAU - VERSI FINAL GAK ERROR
+// index.js - DIGITAL SUNGAI JALAU - FINAL SESUAI RENDER
 const express = require('express');
 const axios = require('axios');
 const app = express();
 app.use(express.json());
 
-const TOKEN = process.env.TOKEN;
+// SESUAIKAN SAMA NAMA DI RENDER LU
+const TOKEN = process.env.WHATSAPP_TOKEN || process.env.TOKEN;
 const VERIFY = process.env.VERIFY_TOKEN;
-const NO_BOS = process.env.NO_BOS;
-const NO_KANTOR = process.env.NO_KANTOR;
-const PHONE_ID = process.env.PHONE_NUMBER_ID;
+const PHONE_ID = process.env.WHATSAPP_PHONE_ID || process.env.PHONE_NUMBER_ID;
+const NO_BOS = process.env.NO_BOS || process.env.WHATSAPP_NO_BOS || '';
+const NO_KANTOR = process.env.NO_KANTOR || process.env.WHATSAPP_NO_KANTOR || '';
+
+console.log('TOKEN kebaca?', TOKEN ? 'ADA, awal: ' + TOKEN.substring(0, 5) : 'KOSONG!');
+console.log('PHONE_ID kebaca?', PHONE_ID ? 'ADA: ' + PHONE_ID : 'KOSONG!');
 
 let menuMod = {};
 let suratMod = {};
