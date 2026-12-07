@@ -19,6 +19,10 @@ let menungguMauAjukan = {};
 let menungguPilihBantuan = {};
 let menungguKonfirmasiUpdate = {};
 
+// MEMORI BARU BOS - BIAR INGAT KATA SEBELUMNYA
+let RIWAYAT_CHAT = {};
+let TOPIK_TERAKHIR = {};
+
 function isBos(no) { return no === NO_BOS || ADMIN_TAMBAHAN.includes(no); }
 function isBisaNambahOtak(no) { return isBos(no); }
 function getNama(no) { return NAMA_WARGA[no] || no; }
@@ -39,12 +43,23 @@ function listManualText() {
 function isMenjorokDesa(p) {
   return p.includes("nik") || p.includes("kk") || p.includes("ktp") || p.includes("desil") || p.includes("surat");
 }
+function tambahRiwayat(no, pesan) {
+  if (!RIWAYAT_CHAT[no]) RIWAYAT_CHAT[no] = [];
+  RIWAYAT_CHAT[no].push(pesan);
+  if (RIWAYAT_CHAT[no].length > 6) RIWAYAT_CHAT[no].shift();
+}
+function getRiwayat(no) { return RIWAYAT_CHAT[no] || []; }
+function setTopik(no, topik) { TOPIK_TERAKHIR[no] = topik; }
+function getTopik(no) { return TOPIK_TERAKHIR[no] || ""; }
+function clearTopik(no) { delete TOPIK_TERAKHIR[no]; }
 
 module.exports = {
   NO_BOS, NO_KANTOR, bosAktifChat, pendingKirimDesil, NAMA_WARGA, ADMIN_TAMBAHAN,
   MEMORI_BARU, modeManual, hitungGagal, lastChatWarga, lastPesanManual,
   listManualOrder, menungguOtak, menungguPindahDomisili, menungguUpdateDesil,
   menungguCekDesil, menungguMauAjukan, menungguPilihBantuan, menungguKonfirmasiUpdate,
+  RIWAYAT_CHAT, TOPIK_TERAKHIR,
   isBos, isBisaNambahOtak, getNama, getBosAktif, setBosAktif, getPending, setPending,
-  bisaKirimGratis, tambahKeAntrian, hapusDariAntrian, listManualText, isMenjorokDesa
+  bisaKirimGratis, tambahKeAntrian, hapusDariAntrian, listManualText, isMenjorokDesa,
+  tambahRiwayat, getRiwayat, setTopik, getTopik, clearTopik
 };
