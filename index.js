@@ -1,4 +1,4 @@
-// index.js - DIGITAL SUNGAI JALAU - SATU FILE AJA
+// index.js - DIGITAL SUNGAI JALAU - FULL TIMPA AJA
 const express = require('express');
 const app = express();
 app.use(express.json());
@@ -10,33 +10,13 @@ const GEMINI_KEY = process.env.GEMINI_KEY;
 const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
 
-// ============ EDIT DISINI KALO MAU GANTI PESAN ============
-const PESAN_MENU = `Selamat datang di Digital Desa Sungai Jalau! 🙏
-
-Ketik angka nya aja:
-1. Surat
-2. DTKS
-3. Posyandu
-4. Pelayanan
-
-Ketik 0 untuk balik ke menu`;
-
-const PESAN_SURAT = `Mau buat surat apa kak? Contoh:
-- Surat Domisili
-- Surat Keterangan Usaha
-- Surat Pengantar KTP
-
-Ketik aja nama suratnya, nanti diteruskan ke kantor.`;
-const PESAN_DTKS = `Untuk DTKS, ketik NIK + Nama lengkap kak. Contoh:\n1234567890123456 Budi`;
-const PESAN_POSYANDU = `Posyandu: Ketik nama anak + umur + keluhan. Contoh:\nAisyah 2 tahun demam`;
-const PESAN_PELAYANAN = `Pelayanan: Ceritakan keperluan kakak, contoh:\nMau urus KK baru`;
-// ============ SAMPE SINI AJA EDIT NYA ============
+// AMBIL DARI menu.js - VERSI KOTAK
+const { kirimMenu, kirimMenuSurat, kirimMenuDTKS, kirimMenuPosyandu, kirimMenuPelayanan } = require('./menu.js');
 
 let dataWarga = {};
 
 async function kirimPesan(nomor, teks) {
   try {
-    console.log('KIRIM KE:', nomor);
     let res = await fetch(`https://graph.facebook.com/v21.0/${PHONE_ID}/messages`, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
@@ -66,39 +46,71 @@ app.get('/webhook', (req, res) => {
 });
 
 app.post('/webhook', async (req, res) => {
-  console.log('ADA CHAT MASUK!');
   try {
     let pesan = req.body.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
     if (!pesan) return res.sendStatus(200);
     let nomor = pesan.from;
-    let teks = (pesan.text?.body || "").toLowerCase().trim();
-    console.log('DARI:', nomor, 'ISI:', teks);
+    let teks = (pesan.text?.body || "").trim();
+    let teksKecil = teks.toLowerCase();
 
-    if (["halo","hai","menu","assalamualaikum","hello","hi"].includes(teks)) {
+    // MENU UTAMA
+    if (["halo","hai","menu","assalamualaikum","hello","hi"].includes(teksKecil)) {
       dataWarga[nomor] = { posisi: "menu" };
-      await kirimPesan(nomor, PESAN_MENU);
+      await kirimMenu(nomor, kirimPesan);
       return res.sendStatus(200);
     }
     if (teks === "0") {
       dataWarga[nomor] = { posisi: "menu" };
-      await kirimPesan(nomor, PESAN_MENU);
+      await kirimMenu(nomor, kirimPesan);
       return res.sendStatus(200);
     }
-    if (dataWarga[nomor]?.posisi === "menu") {
-      if (teks === "1") { dataWarga[nomor].posisi = "surat"; await kirimPesan(nomor, PESAN_SURAT); return res.sendStatus(200); }
-      if (teks === "2") { dataWarga[nomor].posisi = "dtks"; await kirimPesan(nomor, PESAN_DTKS); return res.sendStatus(200); }
-      if (teks === "3") { dataWarga[nomor].posisi = "posyandu"; await kirimPesan(nomor, PESAN_POSYANDU); return res.sendStatus(200); }
-      if (teks === "4") { dataWarga[nomor].posisi = "pelayanan"; await kirimPesan(nomor, PESAN_PELAYANAN); return res.sendStatus(200); }
+
+    let posisi = dataWarga[nomor]?.posisi || "menu";
+
+    // DARI MENU UTAMA
+    if (posisi === "menu") {
+      if (teks === "1") { dataWarga[nomor].posisi = "menu_surat"; await kirimMenuSurat(nomor, kirimPesan); return res.sendStatus(200); }
+      if (teks === "2") { dataWarga[nomor].posisi = "menu_dtks"; await kirimMenuDTKS(nomor, kirimPesan); return res.sendStatus(200); }
+      if (teks === "3") { dataWarga[nomor].posisi = "menu_posyandu"; await kirimMenuPosyandu(nomor, kirimPesan); return res.sendStatus(200); }
+      if (teks === "4") { dataWarga[nomor].posisi = "menu_pelayanan"; await kirimMenuPelayanan(nomor, kirimPesan); return res.sendStatus(200); }
     }
-    if (["surat","dtks","posyandu","pelayanan"].includes(dataWarga[nomor]?.posisi)) {
-      let posisi = dataWarga[nomor].posisi;
+
+    // MENU SURAT
+    if (posisi === "menu_surat") {
+      if (teks === "1") { dataWarga[nomor].posisi = "isi_sktm"; await kirimPesan(nomor, "SKTM: Ketik Nama + NIK + Keperluan kak.\nContoh: Budi 1234567890123456 untuk sekolah"); return res.sendStatus(200); }
+      if (teks === "2") { dataWarga[nomor].posisi = "isi_domisili"; await kirimPesan(nomor, "Domisili: Ketik Nama + NIK + Alamat lengkap kak."); return res.sendStatus(200); }
+      if (teks === "3") { dataWarga[nomor].posisi = "isi_usaha"; await kirimPesan(nomor, "Surat Usaha: Ketik Nama + NIK + Nama Usaha + Alamat Usaha kak."); return res.sendStatus(200); }
+      if (teks === "4") { dataWarga[nomor].posisi = "isi_keterangan"; await kirimPesan(nomor, "Surat Keterangan: Ketik Nama + NIK + Keterangan apa yang mau dibuat kak."); return res.sendStatus(200); }
+    }
+
+    // MENU DTKS
+    if (posisi === "menu_dtks") {
+      if (teks === "1") { dataWarga[nomor].posisi = "isi_desil"; await kirimPesan(nomor, "Cek Desil: Ketik NIK + Nama lengkap kak.\nContoh: 1234567890123456 Budi"); return res.sendStatus(200); }
+      if (teks === "2") { dataWarga[nomor].posisi = "isi_dtks"; await kirimPesan(nomor, "Cek Daftar DTKS: Ketik NIK + Nama lengkap kak."); return res.sendStatus(200); }
+    }
+
+    // MENU POSYANDU
+    if (posisi === "menu_posyandu") {
+      if (teks === "1") { await kirimPesan(nomor, "📅 JADWAL POSYANDU\nDesa Sungai Jalau\nSetiap Selasa Minggu ke-2\nJam 08.00 - 11.00 di Posyandu Melati\n\nKetik 0 untuk kembali"); return res.sendStatus(200); }
+      if (teks === "2") { dataWarga[nomor].posisi = "isi_gizi"; await kirimPesan(nomor, "Cek Gizi Anak: Ketik Nama anak + Umur + Berat + Tinggi.\nContoh: Aisyah 2 tahun 10kg 85cm"); return res.sendStatus(200); }
+    }
+
+    // MENU PELAYANAN
+    if (posisi === "menu_pelayanan") {
+      if (teks === "1") { await kirimPesan(nomor, "🏛️ JADWAL PELAYANAN\nSenin - Jumat: 08.00 - 14.00\nSabtu: 08.00 - 11.00\nMinggu: Libur\n\nKetik 0 untuk kembali"); return res.sendStatus(200); }
+      if (teks === "2") { await kirimPesan(nomor, "Hubungi Perangkat Desa:\nKetik keperluan kakak, nanti diteruskan ke kantor.\n\nKetik 0 untuk kembali"); dataWarga[nomor].posisi = "isi_pelayanan"; return res.sendStatus(200); }
+    }
+
+    // KALO LAGI ISI DATA - TERUSKAN KE BOS / KANTOR
+    if (posisi.startsWith("isi_")) {
       if (NO_BOS) await kirimPesan(NO_BOS, `LAPORAN ${posisi.toUpperCase()} dari ${nomor}: ${teks}`);
       if (NO_KANTOR) await kirimPesan(NO_KANTOR, `LAPORAN ${posisi.toUpperCase()} dari ${nomor}: ${teks}`);
-      await kirimPesan(nomor, `Siap kak, permintaan ${posisi} kakak udah diteruskan ke kantor. Ditunggu ya 🙏\n\nKetik 0 untuk menu lagi.`);
+      await kirimPesan(nomor, `Siap kak, permintaan kakak udah diteruskan ke kantor. Ditunggu ya 🙏\n\nKetik 0 untuk menu lagi.`);
       dataWarga[nomor].posisi = "menu";
       return res.sendStatus(200);
     }
 
+    // KALO BUKAN ANGKA, TANYA GEMINI
     let jawaban = await tanyaGemini(teks);
     await kirimPesan(nomor, jawaban + "\n\nKetik *halo* untuk menu ya kak 🙏");
   } catch(e) { console.log('ERROR WEBHOOK:', e.message); }
