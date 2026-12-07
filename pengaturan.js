@@ -60,8 +60,8 @@ Ketik MENU kalo mau batalin.`,
 
   // === 11. NAMA DESA BOS ===
   NAMA_DESA: "Desa Sungai Jalau",
-  KECAMATAN: "Rumbia",
-  KABUPATEN: "Indragiri Hilir",
+  KECAMATAN: "Kampar Utara",
+  KABUPATEN: "Kampar",
 };
 
 module.exports = { PENGATURAN };
