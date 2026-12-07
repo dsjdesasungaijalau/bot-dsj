@@ -2,7 +2,7 @@ const { getBukuLengkap } = require('./pengetahuan-desa');
 function artikan(p) { return ""; }
 function isNasional(p) { return true; }
 async function pahamiMaksud(pesan, riwayat, topik) {
-  const API_KEY = process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY_3 || process.env.GEMINI_API_KEY_2 || process.env.GEMINI_API_KEY_1 || "";
+  const API_KEY = process.env.GEMINI_API_KEY
   if (!API_KEY) return { intent: "ngobrol", jawab: "Siap Bos, gua di sini Bos." };
   try {
     const konteks = riwayat && riwayat.length ? `Chat sebelumnya: ${riwayat.join(" | ")}. Topik terakhir: ${topik || "-"}.` : "";
