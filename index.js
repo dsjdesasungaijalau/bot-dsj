@@ -1,9 +1,9 @@
-// index.js - DIGITAL SUNGAI JALAU - BARU - GAMPANG DIEDIT
+// index.js - DIGITAL SUNGAI JALAU - SATU FILE AJA
 const express = require('express');
 const app = express();
 app.use(express.json());
 
-const TOKEN = process.env.WA_TOKEN;
+const TOKEN = process.env.WHATSAPP_TOKEN;
 const PHONE_ID = process.env.WHATSAPP_PHONE_ID;
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN || "bot-dsj-123";
 const GEMINI_KEY = process.env.GEMINI_KEY;
@@ -90,7 +90,6 @@ app.post('/webhook', async (req, res) => {
       if (teks === "3") { dataWarga[nomor].posisi = "posyandu"; await kirimPesan(nomor, PESAN_POSYANDU); return res.sendStatus(200); }
       if (teks === "4") { dataWarga[nomor].posisi = "pelayanan"; await kirimPesan(nomor, PESAN_PELAYANAN); return res.sendStatus(200); }
     }
-    // Kalo udah pilih menu, teruskan ke Bos & Kantor + bales
     if (["surat","dtks","posyandu","pelayanan"].includes(dataWarga[nomor]?.posisi)) {
       let posisi = dataWarga[nomor].posisi;
       if (NO_BOS) await kirimPesan(NO_BOS, `LAPORAN ${posisi.toUpperCase()} dari ${nomor}: ${teks}`);
