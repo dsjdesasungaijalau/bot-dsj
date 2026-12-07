@@ -1,38 +1,22 @@
+const axios = require('axios');
 const GEMINI_KEY = process.env.GEMINI_KEY;
-const NAMA_KANTOR = process.env.NAMA_KANTOR || "Kantor Desa";
 
-async function artikan(p) {
-  p = p.toLowerCase();
-  if (p.includes("assalam") || p.includes("salam") || p.includes("halo") || p.includes("hai") || p.includes("selamat")) return "salam";
-  if (["ya","iya","iye","betul","oke","ok","setuju","mau","lanjut"].includes(p.trim())) return "ya";
-  if (["tidak","gak","nggak","ga","batal","tidak"].includes(p.trim())) return "tidak";
-  return "lain";
+function artikan(pesan) {
+  let p = pesan.toLowerCase();
+  if (p.includes("assalam") || p.includes("mikum") || p.includes("salam") || p.includes("halo") || p.includes("hai") || p.includes("pagi") || p.includes("siang") || p.includes("sore") || p.includes("malam")) return "salam";
+  return "";
 }
-
-// INI AI NYA BOS, YANG JAWAB SEMUA PERTANYAAN NASIONAL BOS
-async function tanyaAI(pesan) {
+function isNasional(pesan) {
+  let p = pesan.toLowerCase();
+  return p.includes("indonesia") || p.includes("presiden") || p.includes("pancasila") || p.includes("jakarta") || p.includes("siapa");
+}
+async function tanyaAI(pesan, pengirim) {
+  if (!GEMINI_KEY) return "Maaf, AI lagi off. Coba tanya soal surat, cek desil, atau jadwal posyandu.";
   try {
-    let prompt = `Kamu adalah admin WhatsApp ${NAMA_KANTOR}, ramah, sopan, pakai Bahasa Indonesia sederhana.
-Tugas kamu jawab pertanyaan warga soal bantuan sosial nasional: Desil, DTSN, PKH, BPNT, PBI-JK, KIP, BLT, Bansos, cara cek, syarat, kenapa belum dapat, dll.
-Aturan WAJIB:
-- JANGAN PERNAH bilang "belum paham", "tidak tahu", "coba ketik lain".
-- Jawab langsung, jelas, singkat, maksimal 5 baris.
-- Kalau soal Desil: jelaskan Desil 1 paling miskin sampai Desil 10 paling mampu, Desil 1-4 bisa dapat bantuan.
-- Kalau soal kenapa belum dapat: jelaskan mungkin Desil 5-10, data belum update, atau belum terdaftar DTSN, suruh cek ke kantor.
-- Akhiri dengan tawaran: "Mau saya bantu cek Desil / buat Surat?"
-Pertanyaan warga: ${pesan}`;
-
-    let res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    let res = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_KEY}`, {
+      contents: [{ parts: [{ text: `Kamu Bot Desa Sungai Jalau, ramah, jawab singkat bahasa Indonesia. Pertanyaan warga: ${pesan}` }] }]
     });
-    let data = await res.json();
-    let jawab = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    return jawab || "Maaf, sinyal lagi jelek. Coba ketik lagi ya.";
-  } catch (e) {
-    return "Maaf, AI lagi sibuk. Coba ketik lagi: CEK DESIL atau SURAT";
-  }
+    return res.data.candidates?.[0]?.content?.parts?.[0]?.text || "Maaf, saya belum paham.";
+  } catch (e) { return "Maaf, saya belum paham. Coba tanya soal surat, jadwal posyandu, cek desil."; }
 }
-
-module.exports = { artikan, tanyaAI };
+module.exports = { tanyaAI, artikan, isNasional };
