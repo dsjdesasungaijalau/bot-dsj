@@ -36,21 +36,24 @@ async function kirim(no, teks) {
   } catch (e) { console.log("Gagal kirim:", e.response?.data || e.message); }
 }
 
-// AI UDAH DI UPDATE KE MODEL BARU
+// AI UDAH DI UPDATE + AUTO COBA LAGI KALO GOOGLE PENUH
 async function jawabAI(pesan) {
   if (!GEMINI_API_KEY) {
     console.log("AI error: GEMINI_API_KEY kosong di ENV");
     return null;
   }
-  try {
-    const r = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${GEMINI_API_KEY}`, {
-      contents: [{ parts: [{ text: `Kamu pegawai Digital Sungai Jalau yang sabar. Jawab sopan, singkat max 3 kalimat. Pesan: "${pesan}"` }] }]
-    });
-    return r.data.candidates[0].content.parts[0].text;
-  } catch (e) {
-    console.log("AI error:", e.response?.data?.error?.message || e.message);
-    return null;
+  for (let coba = 1; coba <= 3; coba++) {
+    try {
+      const r = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${GEMINI_API_KEY}`, {
+        contents: [{ parts: [{ text: `Kamu pegawai Digital Sungai Jalau yang sabar. Jawab sopan, singkat max 3 kalimat. Pesan: "${pesan}"` }] }]
+      });
+      return r.data.candidates[0].content.parts[0].text;
+    } catch (e) {
+      console.log(`AI error coba ${coba}:`, e.response?.data?.error?.message || e.message);
+      if (coba < 3) await new Promise(res => setTimeout(res, 2000));
+    }
   }
+  return null;
 }
 
 function ambilIsi(isi) {
