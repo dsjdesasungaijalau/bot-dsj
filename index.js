@@ -231,11 +231,11 @@ app.post('/webhook', async (req, res) => {
     if (arti === "salam" || isSalam(pesanKecil)) {
       delete otak.hitungGagal[pengirim];
       if (modeBos) return kirim(pengirim, "Halo Bos! Siap Bos, mau apa Bos? Ketik: list manual buat liat antrian.");
-      return kirim(pengirim, `${sapaanJam()}! Selamat datang di Bot Desa Sungai Jalau. Mau tanya surat, jadwal posyandu, atau cek desil? Silahkan ketik saja.`);
+      return kirim(pengirim, `${sapaanJam()}! Selamat datang di Digital Desa Sungai Jalau. Mau buat surat, atau cek desil? Silahkan ketik saja.`);
     }
     if (pesanKecil.includes("terima kasih") || pesanKecil.includes("makasih") || pesanKecil.includes("thank")) {
       otak.clearTopik(pengirim);
-      return kirim(pengirim, "Sama-sama Bos! Senang bisa bantu. Kalo ada lagi, ketik *halo* ya.");
+      return kirim(pengirim, "Sama-sama Senang bisa bantu. Kalo ada lagi, ketik *halo* ya.");
     }
     if (pesanKecil.includes("desil") || pesanKecil.includes("dtsn")) {
       return kirim(pengirim, "Desil itu peringkat kesejahteraan 1-10 Bos. Desil 1 paling miskin, Desil 10 paling mampu. Desil 1-4 bisa ajukan PKH / BPNT / PBI-JK.\n\nMau cek desil? Ketik *cek desil*");
