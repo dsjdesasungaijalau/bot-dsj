@@ -3,7 +3,17 @@ const express = require('express');
 const app = express();
 app.use(express.json());
 
-const { VERIFY_TOKEN, NO_BOS, NO_KANTOR, daftarFoto } = require('./config');
+// ===== GANTI CONFIG JADI ENV - SEKALI GANTI BOS, GAK USAH UBAH KODE LAGI =====
+const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
+const NO_BOS = process.env.082283740582;
+const NO_KANTOR = process.env.NO_KANTOR;
+const daftarFoto = [
+  "Foto KK",
+  "Foto Rumah Depan",
+  "Foto Ruang Tamu",
+  "Foto Kamar Mandi Dari Luar",
+  "Foto Kamar Mandi Dari Dalam Memperlihatkan Sebagian WC"
+];
 const { kirim, kirimGambar } = require('./kirim');
 const otak = require('./otak');
 const { tanyaAI, artikan, isNasional } = require('./ai');
