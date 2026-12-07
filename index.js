@@ -18,28 +18,35 @@ function sapaanJam() {
   if (jam >= 15 && jam < 18) return "Selamat sore";
   return "Selamat malam";
 }
+
+// PERBAIKI TYPO WARGA BOS - SURET = SURAT, BIKN = BIKIN
+function perbaikiTypo(p) {
+  let t = p.toLowerCase();
+  t = t.replace(/suret/g, "surat").replace(/srat/g, "surat").replace(/surt/g, "surat").replace(/skmt/g, "sktm").replace(/bikn/g, "bikin").replace(/bkin/g, "bikin").replace(/desill/g, "desil").replace(/posyandu/g, "posyandu").replace(/posyandu/g, "posyandu");
+  return t;
+}
 function isSalam(p) {
-  const t = p.toLowerCase();
-  return t.includes("halo") || t.includes("hai") || t.includes("assalam") || t.includes("mikum") || t.includes("salam") || t.includes("selamat pagi") || t.includes("selamat siang") || t.includes("selamat sore") || t.includes("selamat malam") || t === "test" || t === "tes" || t === "p" || t === "hi" || t === "hello";
+  const t = perbaikiTypo(p.toLowerCase());
+  return t.includes("halo") || t.includes("hai") || t.includes("assalam") || t.includes("mikum") || t.includes("salam") || t.includes("selamat pagi") || t.includes("selamat siang") || t.includes("selamat sore") || t.includes("selamat malam") || t === "test" || t === "tes" || t === "p" || t === "hi" || t === "hello" || t === "bos" || t === "woy bos" || t === "bos bos";
 }
 function isMintaListManual(p) {
-  const t = p.toLowerCase();
+  const t = perbaikiTypo(p.toLowerCase());
   return t.includes("list manual") || t.includes("lihat antrian") || t.includes("liat antrian") || t.includes("cek antrian") || t === "list" || t === "antrian" || t.includes("antrian manual");
 }
 function isMintaSurat(p) {
-  const t = p.toLowerCase();
-  return t.includes("surat") || t.includes("sktm") || t.includes("sku") || t.includes("bikin surat") || t.includes("buat surat") || t.includes("mau surat") || t.includes("pengajuan surat");
+  const t = perbaikiTypo(p.toLowerCase());
+  return t.includes("surat") || t.includes("sktm") || t.includes("sku") || t.includes("suret") || t.includes("bikin") || t.includes("buat surat") || t.includes("mau surat") || t.includes("pengajuan surat") || t.includes("bikin sktm") || t.includes("bikin sku");
 }
 function isMintaPosyandu(p) {
-  const t = p.toLowerCase();
+  const t = perbaikiTypo(p.toLowerCase());
   return t.includes("posyandu") || t.includes("jadwal posyandu") || t.includes("imunisasi") || t.includes("timbang");
 }
 function isMintaCekDesil(p) {
-  const t = p.toLowerCase();
+  const t = perbaikiTypo(p.toLowerCase());
   return t.includes("cek desil") || t.includes("cek dtsn") || t.includes("desil saya") || t.includes("liat desil") || t.includes("lihat desil");
 }
 function isMintaChatBos(p) {
-  const t = p.toLowerCase();
+  const t = perbaikiTypo(p.toLowerCase());
   return t.includes("mau chat bos") || t.includes("chat bos") || t.includes("chat manual") || t === "operator" || t === "admin" || t.includes("mau ngomong sama bos") || t.includes("hubungi bos");
 }
 function menuUtama() {
@@ -63,7 +70,7 @@ app.post('/webhook', async (req, res) => {
     otak.lastChatWarga[pengirim] = Date.now();
     let modeBos = otak.isBos(pengirim);
     let pesanAwal = msg.text?.body?.trim() || "";
-    let pesanKecilAwal = pesanAwal.toLowerCase();
+    let pesanKecilAwal = perbaikiTypo(pesanAwal.toLowerCase());
     let bosAktifChat = otak.getBosAktif();
     let namaPengirim = otak.getNama(pengirim);
 
@@ -102,15 +109,19 @@ app.post('/webhook', async (req, res) => {
     }
 
     if (!msg.text) return;
-    let pesan = msg.text.body.trim(); let pesanKecil = pesan.toLowerCase();
+    let pesan = msg.text.body.trim(); let pesanKecil = perbaikiTypo(pesan);
     let pendingKirimDesil = otak.getPending();
+
+    // KALO CUMA KETIK BOS DOANG BOS - LANGSUNG SAPA, JANGAN LEMPAR KE AI BOS!
+    if (pesanKecil === "bos" || pesanKecil === "bosss" || pesanKecil === "woy bos" || pesanKecil === "bos bos" || pesanKecil === "eh bos") {
+      return kirim(pengirim, "Siap Bos! Gua di sini Bos! Mau urus apa Bos?\n\n1. Ketik *cek desil*\n2. Ketik *surat* buat bikin surat\n3. Ketik *posyandu*\n4. Ketik *mau chat bos*");
+    }
 
     // MEMORI BOS - INGAT CHAT SEBELUMNYA
     let riwayatSebelum = [...otak.getRiwayat(pengirim)];
     let topikLama = otak.getTopik(pengirim);
     otak.tambahRiwayat(pengirim, pesan);
 
-    // UPDATE TOPIK DARI PESAN BARU
     if (pesanKecil.includes("sktm")) otak.setTopik(pengirim, "sktm");
     else if (pesanKecil.includes("sku")) otak.setTopik(pengirim, "sku");
     else if (pesanKecil.includes("cek desil") || pesanKecil.includes("desil")) otak.setTopik(pengirim, "cek desil");
@@ -118,7 +129,6 @@ app.post('/webhook', async (req, res) => {
     else if (pesanKecil.includes("posyandu")) otak.setTopik(pengirim, "posyandu");
     let topikBaru = otak.getTopik(pengirim);
 
-    // KALO JAWAB IYA / LANJUT, LANJUTIN TOPIK LAMA BOS, JANGAN BALIK MENU
     if (["iya","ya","mau","lanjut","oke","ok","siap","betul"].includes(pesanKecil)) {
       if (topikLama === "sktm") { if (await handleSurat(pengirim, "mau bikin SKTM", "mau bikin sktm")) return; }
       if (topikLama === "sku") { if (await handleSurat(pengirim, "mau bikin SKU", "mau bikin sku")) return; }
@@ -201,13 +211,15 @@ app.post('/webhook', async (req, res) => {
       otak.modeManual[pengirim]=true; otak.tambahKeAntrian(pengirim); otak.lastPesanManual[pengirim]=pesan;
       await kirim(NO_BOS, `🔔 WARGA MINTA CHAT MANUAL BOS!\nDari: ${namaPengirim} (${pengirim})\nPesan: ${pesan}`); await kirim(pengirim, "Siap, Anda sudah disambungkan langsung ke Bos. Silahkan chat saja ya, mohon jangan telepon. Jika sudah selesai, ketik: selesai"); return;
     }
-    // FIX SATU KATA BOS - Sktm, Sku langsung jalan
-    if (pesanKecil === "sktm" || pesanKecil === "sktm bos" || pesanKecil === "sku" || pesanKecil === "sku bos" || pesanKecil === "surat pindah") {
+    // FIX SATU KATA + TYPO BOS - Sktm, Sku, Bikin suret sktm langsung jalan
+    if (pesanKecil === "sktm" || pesanKecil === "sktm bos" || pesanKecil === "sku" || pesanKecil === "sku bos" || pesanKecil === "surat pindah" || pesanKecil.includes("bikin sktm") || pesanKecil.includes("bikin sku") || pesanKecil.includes("bikin surat")) {
       let jenis = pesanKecil.includes("sku") ? "mau bikin SKU" : pesanKecil.includes("pindah") ? "mau bikin Surat Pindah" : "mau bikin SKTM";
       if (await handleSurat(pengirim, jenis, jenis.toLowerCase())) { delete otak.hitungGagal[pengirim]; return; }
     }
     if (isMintaSurat(pesanKecil)) {
-      if (await handleSurat(pengirim, pesan, pesanKecil)) { delete otak.hitungGagal[pengirim]; return; }
+      // UBAH PESAN JADI BERSIH BIAR surat-menyurat.js NGERTI BOS
+      let pesanBersih = pesanKecil.includes("sktm") ? "mau bikin SKTM" : pesanKecil.includes("sku") ? "mau bikin SKU" : pesan;
+      if (await handleSurat(pengirim, pesanBersih, pesanBersih.toLowerCase())) { delete otak.hitungGagal[pengirim]; return; }
       return kirim(pengirim, "Siap! Mau surat apa?\nKetik: SKTM / SKU / Surat Pindah / Surat Keterangan Usaha\nAtau ketik contoh: *mau bikin SKTM*");
     }
     if (await handleSurat(pengirim, pesan, pesanKecil)) { delete otak.hitungGagal[pengirim]; return; }
@@ -228,7 +240,6 @@ app.post('/webhook', async (req, res) => {
     if (pesanKecil.includes("desil") || pesanKecil.includes("dtsn")) {
       return kirim(pengirim, "Desil itu peringkat kesejahteraan 1-10 Bos. Desil 1 paling miskin, Desil 10 paling mampu. Desil 1-4 bisa ajukan PKH / BPNT / PBI-JK.\n\nMau cek desil? Ketik *cek desil*");
     }
-    // GAS PINTAR BOS - SEMUA LEMPAR KE AI + BAWA MEMORI
     try {
       let j = await tanyaAI(pesan, pengirim, riwayatSebelum, topikBaru);
       return kirim(pengirim, j);
