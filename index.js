@@ -5,7 +5,7 @@ app.use(express.json());
 
 // ===== GANTI CONFIG JADI ENV - SEKALI GANTI BOS, GAK USAH UBAH KODE LAGI =====
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
-const NO_BOS = process.env.082283740582;
+const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
 const daftarFoto = [
   "Foto KK",
