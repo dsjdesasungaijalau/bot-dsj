@@ -5,7 +5,7 @@ const app = express();
 app.use(express.json());
 
 const TOKEN = process.env.WA_TOKEN;
-const PHONE_ID = process.env.PHONE_ID;
+const PHONE_ID = process.env.WHATSAPP_PHONE_ID;
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN || "bot-dsj-123";
 const GEMINI_KEY = process.env.GEMINI_KEY;
 
