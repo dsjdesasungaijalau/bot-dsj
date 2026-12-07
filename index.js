@@ -1,4 +1,4 @@
-// index.js - DIGITAL SUNGAI JALAU - FULL VERSION
+// index.js - DIGITAL SUNGAI JALAU - FULL TANPA AI
 const express = require('express');
 const axios = require('axios');
 const app = express();
@@ -10,7 +10,13 @@ const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
 const PHONE_ID = process.env.PHONE_NUMBER_ID;
 
-// Import semua file - kalo file belum ada, bot tetep jalan
+// CEK TOKEN PAS BOT NYALA
+console.log('=== CEK ENV ===');
+console.log('TOKEN ada?', TOKEN ? 'ADA, panjang: ' + TOKEN.length : 'KOSONG!');
+console.log('PHONE_ID:', PHONE_ID || 'KOSONG!');
+console.log('VERIFY:', VERIFY ? 'ADA' : 'KOSONG!');
+console.log('===============');
+
 let menuMod = {};
 let suratMod = {};
 let dtksMod = {};
@@ -22,7 +28,7 @@ try { dtksMod = require('./dtks.js'); } catch(e) { console.log('dtks.js belum ad
 try { posyanduMod = require('./posyandu.js'); } catch(e) { console.log('posyandu.js belum ada'); }
 try { pelayananMod = require('./pelayanan.js'); } catch(e) { console.log('pelayanan.js belum ada'); }
 
-const state = {}; // simpan posisi user
+const state = {};
 
 async function kirimPesan(ke, teks) {
   try {
@@ -32,7 +38,10 @@ async function kirimPesan(ke, teks) {
       type: 'text',
       text: { body: teks }
     }, { headers: { Authorization: `Bearer ${TOKEN}` } });
-  } catch(e) { console.log('Gagal kirim:', e.response?.data || e.message); }
+  } catch(e) { 
+    console.log('Gagal kirim:', e.response?.data?.error?.message || e.message);
+    console.log('Kode error:', e.response?.data?.error?.code);
+  }
 }
 
 async function kirimMenuUtama(ke) {
@@ -72,7 +81,6 @@ app.post('/webhook', async (req, res) => {
 
     const s = state[dari] || { menu: 'utama' };
 
-    // MENU UTAMA
     if (s.menu === 'utama') {
       if (teks === '1') {
         state[dari] = { menu: 'surat' };
@@ -102,7 +110,6 @@ app.post('/webhook', async (req, res) => {
       return;
     }
 
-    // MENU SURAT
     if (s.menu === 'surat') {
       if (suratMod.handleSurat) {
         await suratMod.handleSurat(dari, teks, state, kirimPesan, NO_BOS, NO_KANTOR, kirimMenuUtama);
@@ -112,7 +119,6 @@ app.post('/webhook', async (req, res) => {
       return;
     }
 
-    // MENU DTKS
     if (s.menu === 'dtks') {
       if (teks === '1') {
         state[dari] = { menu: 'dtks_desil' };
@@ -139,7 +145,6 @@ app.post('/webhook', async (req, res) => {
       return;
     }
 
-    // MENU POSYANDU & PELAYANAN - pake handler masing2 kalo ada
     if (s.menu === 'posyandu' && posyanduMod.handlePosyandu) {
       await posyanduMod.handlePosyandu(dari, teks, state, kirimPesan, NO_BOS, NO_KANTOR, kirimMenuUtama);
       return;
