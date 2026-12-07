@@ -18,8 +18,6 @@ function sapaanJam() {
   if (jam >= 15 && jam < 18) return "Selamat sore";
   return "Selamat malam";
 }
-
-// ===== VERSI PROFESIONAL: PAKE includes, BUKAN === =====
 function isSalam(p) {
   const t = p.toLowerCase();
   return t.includes("halo") || t.includes("hai") || t.includes("assalam") || t.includes("mikum") || t.includes("salam") || t.includes("selamat pagi") || t.includes("selamat siang") || t.includes("selamat sore") || t.includes("selamat malam") || t === "test" || t === "tes" || t === "p" || t === "hi" || t === "hello";
@@ -69,7 +67,6 @@ app.post('/webhook', async (req, res) => {
     let bosAktifChat = otak.getBosAktif();
     let namaPengirim = otak.getNama(pengirim);
 
-    // BOS MODE MANUAL - PROFESIONAL
     if (pengirim === NO_BOS) {
       if (isMintaListManual(pesanKecilAwal)) return kirim(pengirim, otak.listManualText());
       if (pesanKecilAwal.startsWith("pilih ")) {
@@ -97,7 +94,6 @@ app.post('/webhook', async (req, res) => {
       if (bosAktifChat && msg.text) { await kirim(bosAktifChat, pesanAwal); return; }
     }
 
-    // WARGA MODE MANUAL
     if (otak.modeManual[pengirim] && pengirim !== NO_BOS && pengirim !== NO_KANTOR) {
       if (["selesai","udah selesai","balik ke bot"].includes(pesanKecilAwal) || pesanKecilAwal.includes("balik ke bot")) { delete otak.modeManual[pengirim]; otak.hapusDariAntrian(pengirim); await kirim(pengirim, "Siap, Anda kembali dilayani Bot Desa. Ketik halo untuk mulai lagi."); await kirim(NO_BOS, `Notifikasi: ${namaPengirim} (${pengirim}) sudah selesai chat manual.`); return; }
       if (msg.type === "image") { otak.lastPesanManual[pengirim]="[Kirim Foto]"; otak.tambahKeAntrian(pengirim); await kirim(NO_BOS, `📩 CHAT MANUAL - Dari: ${namaPengirim} (${pengirim})\nWarga kirim foto.`); await kirimGambar(NO_BOS, msg.image?.id, `Foto dari ${namaPengirim}`); return; }
@@ -169,6 +165,10 @@ app.post('/webhook', async (req, res) => {
     }
     if (pesanKecil.includes("pembaharuan desil") || pesanKecil.includes("perubahan desil") || pesanKecil.includes("update desil")) { await mulaiPengajuanDesilDTSN(pengirim, "PERUBAHAN DESIL"); return; }
     if (isMintaCekDesil(pesanKecil)) { otak.menungguCekDesil[pengirim]={step:"kk",kk:"",nama:""}; await kirim(pengirim, "Untuk cek desil, kirim No KK Anda.\nContoh: 140101xxxxxx"); return; }
+    if (otak.menungguCekDesil[pengirim] && otak.menungguCekDesil[pengirim].step === "kk" && (pesanKecil.includes("apa") || pesanKecil.includes("desil tu") || pesanKecil.includes("itu apa") || pesanKecil.includes("?") || pesanKecil.includes("bos desil"))) {
+      delete otak.menungguCekDesil[pengirim];
+      return kirim(pengirim, "Desil itu peringkat kesejahteraan 1-10 Bos. Desil 1 paling miskin, Desil 10 paling mampu. Desil 1-4 bisa ajukan PKH / BPNT / PBI-JK.\n\nMau lanjut cek desil? Ketik *cek desil* lagi ya.");
+    }
     if (otak.menungguCekDesil[pengirim] && otak.menungguCekDesil[pengirim].step === "kk") {
       let kk=pesan.replace(/[^0-9]/g,"");
       if (kk.length < 10) { delete otak.menungguCekDesil[pengirim]; }
@@ -181,19 +181,14 @@ app.post('/webhook', async (req, res) => {
       otak.modeManual[pengirim]=true; otak.tambahKeAntrian(pengirim); otak.lastPesanManual[pengirim]=pesan;
       await kirim(NO_BOS, `🔔 WARGA MINTA CHAT MANUAL BOS!\nDari: ${namaPengirim} (${pengirim})\nPesan: ${pesan}`); await kirim(pengirim, "Siap, Anda sudah disambungkan langsung ke Bos. Silahkan chat saja ya, mohon jangan telepon. Jika sudah selesai, ketik: selesai"); return;
     }
-    // SURAT - PROFESIONAL: ngerti kalimat panjang
     if (isMintaSurat(pesanKecil)) {
       if (await handleSurat(pengirim, pesan, pesanKecil)) { delete otak.hitungGagal[pengirim]; return; }
-      // Kalo handleSurat gak ngerti jenisnya, kasih menu surat, jangan lempar ke AI
       return kirim(pengirim, "Siap! Mau surat apa?\nKetik: SKTM / SKU / Surat Pindah / Surat Keterangan Usaha\nAtau ketik contoh: *mau bikin SKTM*");
     }
     if (await handleSurat(pengirim, pesan, pesanKecil)) { delete otak.hitungGagal[pengirim]; return; }
-
-    // POSYANDU - BARU, KEMARIN GAK ADA JADI BEGO
     if (isMintaPosyandu(pesanKecil)) {
       return kirim(pengirim, "Jadwal Posyandu Desa Sungai Jalau:\n\n📅 Setiap hari Rabu minggu ke-2 & ke-4\n🕘 Jam 09.00 - 11.00 WIB\n📍 Posyandu Balai Desa\n\nBawa KMS / Buku KIA ya. Ada yang mau ditanya lagi? Ketik *halo* buat menu utama.");
     }
-
     let arti = "";
     try { arti = artikan ? artikan(pesan) : ""; } catch(e) { arti = ""; }
     if (arti === "salam" || isSalam(pesanKecil)) {
@@ -204,12 +199,12 @@ app.post('/webhook', async (req, res) => {
     if (pesanKecil.includes("terima kasih") || pesanKecil.includes("makasih") || pesanKecil.includes("thank")) {
       return kirim(pengirim, "Sama-sama Bos! Senang bisa bantu. Kalo ada lagi, ketik *halo* ya.");
     }
-
-    // TERAKHIR: JANGAN LEMPAR KE AI YANG OFF, KASIH MENU
+    if (pesanKecil.includes("desil") || pesanKecil.includes("dtsn")) {
+      return kirim(pengirim, "Desil itu peringkat kesejahteraan 1-10 Bos. Desil 1 paling miskin, Desil 10 paling mampu. Desil 1-4 bisa ajukan PKH / BPNT / PBI-JK.\n\nMau cek desil? Ketik *cek desil*");
+    }
     if (isNasional && isNasional(pesanKecil)) {
       try { let j = await tanyaAI(pesan, pengirim); return kirim(pengirim, j); } catch(e) {}
     }
-    // Fallback profesional, bukan "AI lagi off"
     return kirim(pengirim, `Maaf, saya belum paham "${pesan}" Bos.\n\n${menuUtama()}`);
   } catch (e) { console.log("❌ ERROR POST BOS:", e); }
 });
