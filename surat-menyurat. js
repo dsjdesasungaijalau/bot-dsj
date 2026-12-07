@@ -1,5 +1,8 @@
 const { kirim } = require("./kirim");
-const { antrian, dataWarga } = require("./otak");
+
+// Bikin sendiri di sini, biar gak ngambil dari otak.js yang gak ada
+let antrian = {};
+let dataWarga = {};
 
 async function handleSurat(pengirim, pesan, p) {
   if (p.includes("surat")) {
@@ -14,12 +17,14 @@ async function handleSurat(pengirim, pesan, p) {
   }
   if (antrian[pengirim] === "tunggu_nama_surat") {
     await kirim(pengirim, `Nama ${pesan} sudah dicatat.\nSilahkan kirim NIK Anda (16 angka), cukup ketik angkanya saja, tidak perlu kirim foto KTP:`);
+    if (!dataWarga[pengirim]) dataWarga[pengirim] = {};
     dataWarga[pengirim].nama = pesan;
     antrian[pengirim] = "tunggu_nik_surat";
     return true;
   }
   if (antrian[pengirim] === "tunggu_nik_surat") {
     await kirim(pengirim, `NIK ${pesan} sudah dicatat.\n\nSudah benar? Ketik: YA\nSalah? Ketik: TIDAK`);
+    if (!dataWarga[pengirim]) dataWarga[pengirim] = {};
     dataWarga[pengirim].nik = pesan;
     antrian[pengirim] = "tunggu_ya_tidak";
     return true;
@@ -27,4 +32,4 @@ async function handleSurat(pengirim, pesan, p) {
   return false;
 }
 
-module.exports = { handleSurat };
+module.exports = { handleSurat, antrian, dataWarga };
