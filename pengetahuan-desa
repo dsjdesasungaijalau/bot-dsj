@@ -1,0 +1,42 @@
+// pengetahuan-desa.js - BUKU PINTAR DESA SUNGAI JALAU BOS
+// LU BISA EDIT FILE INI BOS, ATAU TAMBAH LEWAT WA BOS: tambah ilmu: ...
+let ILMU_TAMBAHAN = [];
+
+function getBukuLengkap() {
+  let tambahan = ILMU_TAMBAHAN.length ? "\nILMU TAMBAHAN DARI BOS (PALING BARU, WAJIB DIPAKE):\n" + ILMU_TAMBAHAN.map((x,i)=>`${i+1}. ${x}`).join("\n") : "";
+  return BUKU_DASAR + tambahan;
+}
+function tambahIlmu(teks) { ILMU_TAMBAHAN.push(teks); return ILMU_TAMBAHAN.length; }
+function lihatIlmu() { if (!ILMU_TAMBAHAN.length) return "Belum ada ilmu tambahan Bos."; return "Ilmu Tambahan Bos:\n" + ILMU_TAMBAHAN.map((x,i)=>`${i+1}. ${x}`).join("\n"); }
+
+const BUKU_DASAR = `
+NAMA DESA: Desa Sungai Jalau, Kecamatan Rumbia, Kabupaten Indragiri Hilir, Provinsi Riau, Indonesia.
+KANTOR DESA: Kantor Desa Sungai Jalau, buka Senin - Jumat jam 08.00 - 15.00 WIB, Sabtu Minggu tutup. Istirahat jam 12.00 - 13.00.
+LAYANAN DESA:
+- Surat Domisili: syarat KTP + KK, gratis, jadi 1 hari kerja.
+- Surat Tidak Mampu (SKTM): syarat KTP + KK + Desil 1-4, buat sekolah, BPJS, bantuan.
+- Surat Usaha (SKU): syarat KTP + KK + foto usaha, buat UMKM, buat pinjaman.
+- Surat Pindah / Pindah Domisili: syarat KK asli + KTP, foto KK dibawa ke kantor.
+- Cek Desil / DTSN: Desil 1 paling miskin, Desil 10 paling mampu. Desil 1-4 bisa ajukan PKH, BPNT, PBI-JK. Desil 5-10 tidak bisa ajukan bantuan, tapi bisa ajukan pembaharuan desil.
+- DTSN: Data Tunggal Sosial Nasional, data buat nentuin siapa yang berhak dapet bantuan.
+BANTUAN:
+- PKH: Program Keluarga Harapan, buat ibu hamil, balita, anak sekolah, lansia, disabilitas.
+- BPNT: Bantuan Pangan Non Tunai / sembako.
+- PBI-JK: Bantuan iuran BPJS gratis.
+- Syarat semua bantuan: harus masuk DTSN dan Desil 1-4.
+POSYANDU:
+- Jadwal: Setiap hari Rabu minggu ke-2 & ke-4, jam 09.00 - 11.00 WIB, di Posyandu Balai Desa Sungai Jalau.
+- Bawa: KMS / Buku KIA, KTP / KK.
+- Layanan: timbang balita, imunisasi, cek ibu hamil, vitamin A, penyuluhan.
+CARA NGURUS:
+- Semua surat mulai dari chat Bot, kirim Nama + NIK, lalu diteruskan ke Bos, Bos yang proses dan kabarin kalau sudah jadi.
+- Kalau mau chat langsung sama Bos, ketik: mau chat bos.
+- Kalau mau cek desil, ketik: cek desil, siapin No KK 16 angka + Nama Kepala Keluarga.
+ATURAN JAWAB:
+- Selalu jawab gaya Bos, ramah, Bahasa Indonesia, singkat max 4 paragraf.
+- Jangan pernah ngarang jadwal / biaya / syarat yang tidak ada di buku ini. Kalau tidak tau, bilang: "Coba tanya langsung ke Bos ya, ketik mau chat bos".
+- Jangan pernah bilang "saya tidak paham". Selalu coba ngertiin maksud warga, walaupun typo, singkatan, bahasa gaul.
+- Ingat chat sebelumnya, jangan ulangi pertanyaan yang sudah dijawab.
+`;
+
+module.exports = { getBukuLengkap, tambahIlmu, lihatIlmu, BUKU_DASAR };
