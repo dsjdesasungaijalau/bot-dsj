@@ -1,9 +1,0 @@
-module.exports = {
-  TOKEN: "ISI_TOKEN",
-  PHONE_ID: "ISI_PHONE_ID",
-  VERIFY_TOKEN: "desa123",
-  NAMA_KANTOR: "Digital Sungai Jalau",
-  NO_BOS: "6282283740582",
-  NO_KANTOR: "6285181929306",
-  NO_ADMIN: "6285181929306"
-};
