@@ -4,13 +4,12 @@ const fs = require('fs');
 const app = express();
 app.use(express.json());
 
-// AMBIL NAMA AI DARI ENV LU, PERSIS KAYAK DI SCREENSHOT LU
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
 const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_ID;
 const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY; // INI NAMANYA, SAMA KAYAK DI RENDER LU
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 // NARIK AUTO DARI FILE menu.js + FILE LAIN
 const DAUN = {};
@@ -37,14 +36,14 @@ async function kirim(no, teks) {
   } catch (e) { console.log("Gagal kirim:", e.response?.data || e.message); }
 }
 
-// AI NYA UDAH GUA BENERIN NAMANYA
+// AI UDAH DI UPDATE KE MODEL BARU
 async function jawabAI(pesan) {
   if (!GEMINI_API_KEY) {
     console.log("AI error: GEMINI_API_KEY kosong di ENV");
     return null;
   }
   try {
-    const r = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`, {
+    const r = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${GEMINI_API_KEY}`, {
       contents: [{ parts: [{ text: `Kamu pegawai Digital Sungai Jalau yang sabar. Jawab sopan, singkat max 3 kalimat. Pesan: "${pesan}"` }] }]
     });
     return r.data.candidates[0].content.parts[0].text;
