@@ -1,5 +1,6 @@
 // ================= otak.js BOS - UDAH ADA NAMA_WARGA BOS =================
-const { NO_BOS, NO_KANTOR } = require('./config');
+const NO_BOS = process.env.NO_BOS;
+const NO_KANTOR = process.env.NO_KANTOR;
 
 let ADMIN_TAMBAHAN = [];
 let MEMORI_BARU = [];
@@ -18,6 +19,7 @@ let hitungGagal = {};
 let bosAktifChat = null;
 let listManualOrder = [];
 let lastPesanManual = {};
+let geserMap = {};
 
 function tambahKeAntrian(no) { if (!listManualOrder.includes(no)) listManualOrder.push(no); }
 function hapusDariAntrian(no) {
@@ -45,7 +47,7 @@ function bisaKirimGratis(no) {
 function getNama(no) { return NAMA_WARGA[no] || no; }
 
 module.exports = {
-  ADMIN_TAMBAHAN, MEMORI_BARU, NAMA_WARGA,
+  ADMIN_TAMBAHAN, MEMORI_BARU, NAMA_WARGA, geserMap,
   menungguOtak, menungguMauAjukan, menungguPilihBantuan, menungguKonfirmasiUpdate,
   menungguUpdateDesil, menungguPindahDomisili, menungguCekDesil, lastChatWarga,
   modeManual, hitungGagal, listManualOrder, lastPesanManual,
