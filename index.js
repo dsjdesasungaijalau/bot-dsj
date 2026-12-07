@@ -4,21 +4,21 @@ const fs = require('fs');
 const app = express();
 app.use(express.json());
 
-const VERIFY_TOKEN = "desa_sungai_jalau_123";
+// ===== NAMA ENV SAMA PERSIS KAYAK DI RENDER LU - JANGAN DIGANTI LAGI =====
+const VERIFY_TOKEN = process.env.VERIFY_TOKEN;
 const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
-const PHONE_NUMBER_ID = process.env.PHONE_NUMBER_ID;
-const NO_BOS = "6282283740582";
-const NO_KANTOR = "6285181929306";
+const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_ID; // <- INI KUNCINYA, namanya WHATSAPP_PHONE_ID
+const NO_BOS = process.env.NO_BOS;
+const NO_KANTOR = process.env.NO_KANTOR;
+// ===== TUTUP =====
 
-// ===== 1. AUTO NARIK - CUMA 7 BARIS =====
-// BUKA
+// AUTO NARIK FILE - SAMA
 const DAUN = {};
 for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !== 'index.js')) {
-  DAUN[file.replace('.js','')] = require('./' + file);
+  try { DAUN[file.replace('.js','')] = require('./' + file); }
+  catch (e) { console.log("Gagal narik: " + file); }
 }
-// TUTUP
 
-// ===== 2. SATPAM 24 JAM - CUMA CATAT JAM =====
 let lastChatWarga = {};
 let pending = null;
 function bisaKirimGratis(no) {
@@ -26,11 +26,12 @@ function bisaKirimGratis(no) {
   return (Date.now() - lastChatWarga[no]) < 24*60*60*1000;
 }
 
-// ===== 3. OTAK - KIRIM + AI =====
 async function kirim(no, teks) {
-  await axios.post(`https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`, {
-    messaging_product: "whatsapp", to: no, type: "text", text: { body: teks }
-  }, { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } }).catch(e => console.log("Gagal kirim"));
+  try {
+    await axios.post(`https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`, {
+      messaging_product: "whatsapp", to: no, type: "text", text: { body: teks }
+    }, { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } });
+  } catch (e) { console.log("Gagal kirim:", e.response?.data || e.message); }
 }
 async function jawabAI(pesan) {
   try {
@@ -55,7 +56,6 @@ app.post('/webhook', async (req, res) => {
     let pesan = msg.text.body.trim();
     let kecil = pesan.toLowerCase();
 
-    // SATPAM: kalo Bos mau kirim desil tapi udah lewat 24 jam, STOP dulu
     if (pengirim === NO_BOS && kecil === "lanjut kirim" && pending) { let p = pending; pending = null; return kirim(p.no, `Hasil cek desil kamu: DESIL ${p.desil} (dilanjutin Bos)`); }
     if (pengirim === NO_BOS && kecil === "batal kirim" && pending) { pending = null; return kirim(pengirim, "Siap Bos, dibatalin."); }
     if (pengirim === NO_BOS && kecil.startsWith("kirim desil")) {
@@ -65,8 +65,6 @@ app.post('/webhook', async (req, res) => {
       if (!bisaKirimGratis(noWarga)) { pending = { no: noWarga, desil }; return kirim(pengirim, `⚠️ STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`); }
     }
 
-    // OTAK: cari daun yang namanya ada di pesan warga
-    // Misal warga ketik "surat" -> auto narik DAUN.surat
     for (let nama of Object.keys(DAUN)) {
       if (kecil.includes(nama)) {
         let isi = DAUN[nama];
@@ -77,10 +75,7 @@ app.post('/webhook', async (req, res) => {
       }
     }
     if (["halo","hai","menu"].includes(kecil) && DAUN.menu) return kirim(pengirim, DAUN.menu.jawab || DAUN.menu);
-
-    // Kalo gak ketemu daun, lempar ke AI
     return kirim(pengirim, await jawabAI(pesan));
-
   } catch (e) { console.log(e); }
 });
 
