@@ -71,6 +71,13 @@ app.post('/webhook', async (req, res) => {
     let modeBos = otak.isBos(pengirim);
     let pesanAwal = msg.text?.body?.trim() || "";
     let pesanKecilAwal = perbaikiTypo(pesanAwal.toLowerCase());
+    // PRIOROTAS 1 BOS - KALO LAGI ISI SURAT, JANGAN KE AI DULU BOS! LANGSUNG KE SURAT BOS!
+    try {
+      const sSurat = require('./surat-menyurat');
+      if (sSurat.antrian && sSurat.antrian[pengirim]) {
+        if (await sSurat.handleSurat(pengirim, pesan, pesanKecil)) return;
+      }
+    } catch(e) {}  
     let bosAktifChat = otak.getBosAktif();
     let namaPengirim = otak.getNama(pengirim);
 
