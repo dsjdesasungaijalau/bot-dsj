@@ -1,24 +1,7 @@
-const { kirim } = require("./kirim");
-let antrian = {};
-let dataWarga = {};
-
-async function mulaiPengajuanDesilDTSN(pengirim, jenis) {
-  await kirim(pengirim, `Siap! Untuk ${jenis}, silahkan kirim No KK Anda (16 angka):`);
-  antrian[pengirim] = "tunggu_kk_desil";
+// dtks.js - DESA SUNGAI JALAU
+async function prosesDTKS(pesan, pengirim, kirimPesan, dataWarga) {
+  if (pesan === "1") { await kirimPesan(pengirim, `CEK DESIL\nKirim NIK kamu, nanti aku cek Desil 1-5 kamu:`); dataWarga[pengirim].posisi = "dtks-desil"; return; }
+  if (pesan === "2") { await kirimPesan(pengirim, `CEK DAFTAR DTKS\nKirim NIK kamu, nanti aku cek udah terdaftar DTKS apa belum:`); dataWarga[pengirim].posisi = "dtks-daftar"; return; }
+  await kirimPesan(pengirim, `Ketik 1 atau 2, atau 0 untuk kembali`);
 }
-
-async function handleDtks(pengirim, pesan, p) {
-  if (p.includes("cek desil") || p.includes("cek dtks")) {
-    await kirim(pengirim, "Silahkan kirim NIK Anda (16 angka):");
-    antrian[pengirim] = "tunggu_nik_desil";
-    return true;
-  }
-  if (antrian[pengirim] === "tunggu_nik_desil") {
-    await kirim(pengirim, `NIK ${pesan} sudah dicatat.\nSudah benar? Ketik: YA / TIDAK`);
-    dataWarga[pengirim] = { nik: pesan };
-    antrian[pengirim] = "tunggu_ya_tidak";
-    return true;
-  }
-  return false;
-}
-module.exports = { handleDtks, mulaiPengajuanDesilDTSN, antrian, dataWarga };
+module.exports = { prosesDTKS };
