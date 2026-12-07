@@ -105,6 +105,26 @@ app.post('/webhook', async (req, res) => {
     let pesan = msg.text.body.trim(); let pesanKecil = pesan.toLowerCase();
     let pendingKirimDesil = otak.getPending();
 
+    // MEMORI BOS - INGAT CHAT SEBELUMNYA
+    let riwayatSebelum = [...otak.getRiwayat(pengirim)];
+    let topikLama = otak.getTopik(pengirim);
+    otak.tambahRiwayat(pengirim, pesan);
+
+    // UPDATE TOPIK DARI PESAN BARU
+    if (pesanKecil.includes("sktm")) otak.setTopik(pengirim, "sktm");
+    else if (pesanKecil.includes("sku")) otak.setTopik(pengirim, "sku");
+    else if (pesanKecil.includes("cek desil") || pesanKecil.includes("desil")) otak.setTopik(pengirim, "cek desil");
+    else if (pesanKecil.includes("surat")) otak.setTopik(pengirim, "surat");
+    else if (pesanKecil.includes("posyandu")) otak.setTopik(pengirim, "posyandu");
+    let topikBaru = otak.getTopik(pengirim);
+
+    // KALO JAWAB IYA / LANJUT, LANJUTIN TOPIK LAMA BOS, JANGAN BALIK MENU
+    if (["iya","ya","mau","lanjut","oke","ok","siap","betul"].includes(pesanKecil)) {
+      if (topikLama === "sktm") { if (await handleSurat(pengirim, "mau bikin SKTM", "mau bikin sktm")) return; }
+      if (topikLama === "sku") { if (await handleSurat(pengirim, "mau bikin SKU", "mau bikin sku")) return; }
+      if (topikLama === "cek desil") { otak.menungguCekDesil[pengirim]={step:"kk",kk:"",nama:""}; await kirim(pengirim, "Siap Bos! Lanjut cek desil Bos. Kirim No KK lu Bos, 16 angka Bos."); return; }
+    }
+
     if (pengirim === NO_BOS && pesanKecil === "lanjut kirim" && pendingKirimDesil) {
       let p = pendingKirimDesil; otak.setPending(null); delete otak.menungguCekDesil[p.noWarga];
       if (p.desil >=1 && p.desil <=4) { otak.menungguMauAjukan[p.noWarga]=p.desil; await kirim(p.noWarga, `Desil Anda: ${p.desil}`); return kirim(pengirim, "Siap Bos! Udah dilanjutin."); }
@@ -181,6 +201,11 @@ app.post('/webhook', async (req, res) => {
       otak.modeManual[pengirim]=true; otak.tambahKeAntrian(pengirim); otak.lastPesanManual[pengirim]=pesan;
       await kirim(NO_BOS, `🔔 WARGA MINTA CHAT MANUAL BOS!\nDari: ${namaPengirim} (${pengirim})\nPesan: ${pesan}`); await kirim(pengirim, "Siap, Anda sudah disambungkan langsung ke Bos. Silahkan chat saja ya, mohon jangan telepon. Jika sudah selesai, ketik: selesai"); return;
     }
+    // FIX SATU KATA BOS - Sktm, Sku langsung jalan
+    if (pesanKecil === "sktm" || pesanKecil === "sktm bos" || pesanKecil === "sku" || pesanKecil === "sku bos" || pesanKecil === "surat pindah") {
+      let jenis = pesanKecil.includes("sku") ? "mau bikin SKU" : pesanKecil.includes("pindah") ? "mau bikin Surat Pindah" : "mau bikin SKTM";
+      if (await handleSurat(pengirim, jenis, jenis.toLowerCase())) { delete otak.hitungGagal[pengirim]; return; }
+    }
     if (isMintaSurat(pesanKecil)) {
       if (await handleSurat(pengirim, pesan, pesanKecil)) { delete otak.hitungGagal[pengirim]; return; }
       return kirim(pengirim, "Siap! Mau surat apa?\nKetik: SKTM / SKU / Surat Pindah / Surat Keterangan Usaha\nAtau ketik contoh: *mau bikin SKTM*");
@@ -197,14 +222,15 @@ app.post('/webhook', async (req, res) => {
       return kirim(pengirim, `${sapaanJam()}! Selamat datang di Bot Desa Sungai Jalau. Mau tanya surat, jadwal posyandu, atau cek desil? Silahkan ketik saja.`);
     }
     if (pesanKecil.includes("terima kasih") || pesanKecil.includes("makasih") || pesanKecil.includes("thank")) {
+      otak.clearTopik(pengirim);
       return kirim(pengirim, "Sama-sama Bos! Senang bisa bantu. Kalo ada lagi, ketik *halo* ya.");
     }
     if (pesanKecil.includes("desil") || pesanKecil.includes("dtsn")) {
       return kirim(pengirim, "Desil itu peringkat kesejahteraan 1-10 Bos. Desil 1 paling miskin, Desil 10 paling mampu. Desil 1-4 bisa ajukan PKH / BPNT / PBI-JK.\n\nMau cek desil? Ketik *cek desil*");
     }
-    // GAS PINTAR BOS - SEMUA PERTANYAAN LEMPAR KE AI, GAK ADA LAGI "MAAF GAK PAHAM"
+    // GAS PINTAR BOS - SEMUA LEMPAR KE AI + BAWA MEMORI
     try {
-      let j = await tanyaAI(pesan, pengirim);
+      let j = await tanyaAI(pesan, pengirim, riwayatSebelum, topikBaru);
       return kirim(pengirim, j);
     } catch(e) {
       return kirim(pengirim, `Siap Bos, gua lagi error bentar Bos. Coba ketik lagi ya Bos.\n\n${menuUtama()}`);
