@@ -202,10 +202,13 @@ app.post('/webhook', async (req, res) => {
     if (pesanKecil.includes("desil") || pesanKecil.includes("dtsn")) {
       return kirim(pengirim, "Desil itu peringkat kesejahteraan 1-10 Bos. Desil 1 paling miskin, Desil 10 paling mampu. Desil 1-4 bisa ajukan PKH / BPNT / PBI-JK.\n\nMau cek desil? Ketik *cek desil*");
     }
-    if (isNasional && isNasional(pesanKecil)) {
-      try { let j = await tanyaAI(pesan, pengirim); return kirim(pengirim, j); } catch(e) {}
+    // GAS PINTAR BOS - SEMUA PERTANYAAN LEMPAR KE AI, GAK ADA LAGI "MAAF GAK PAHAM"
+    try {
+      let j = await tanyaAI(pesan, pengirim);
+      return kirim(pengirim, j);
+    } catch(e) {
+      return kirim(pengirim, `Siap Bos, gua lagi error bentar Bos. Coba ketik lagi ya Bos.\n\n${menuUtama()}`);
     }
-    return kirim(pengirim, `Maaf, saya belum paham "${pesan}" Bos.\n\n${menuUtama()}`);
   } catch (e) { console.log("❌ ERROR POST BOS:", e); }
 });
 const PORT = process.env.PORT || 3000;
