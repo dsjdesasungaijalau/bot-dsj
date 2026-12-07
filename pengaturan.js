@@ -4,12 +4,12 @@
 const PENGATURAN = {
 
   // === 1. NAMA BOT BOS ===
-  NAMA_BOT: "Bot Desa",
+  NAMA_BOT: "Digital Sungai Jalau",
   // Contoh ganti: "Bot Desa Pintar", "Asisten Desa Sungai Jalau"
 
   // === 2. PERKENALAN BOT BOS - PAS WARGA KETIK HALO BOS ===
-  SAPAAN_AWAL: "Saya Bot Desa. Mau buat surat, atau cek desil? Silahkan ketik saja.",
-  // Contoh ganti: "Saya Bot Desa Sungai Jalau, siap bantu warga. Mau apa Bos?"
+  SAPAAN_AWAL: "Saya Digital Sungai Jalau. Mau buat surat, atau cek desil? Silahkan ketik saja.",
+  // Contoh ganti: "Saya  Digital Sungai Jalau, siap membantu . Ada Yang Bisa Saya Bantu"
 
   // === 3. MENU UTAMA BOS ===
   MENU_UTAMA: `Mau yang mana Bos?
@@ -43,10 +43,10 @@ Mau yang mana Bos?
 4. Ketik *mau chat bos*`,
 
   // === 7. KATA-KATA KALO SURAT BERHASIL BOS ===
-  PESAN_SURAT_BERHASIL: "Siap Bos! Pengajuan lu udah diteruskan ke Bos Bos. Tunggu Bos proses ya Bos.",
+  PESAN_SURAT_BERHASIL: "TERIMA KASIH! Surat Sudah diteruskan ke Desa. Tunggu Hingga Proses Suratnya Selesai.",
 
   // === 8. KATA-KATA KALO WARGA BILANG MAKASIH BOS ===
-  PESAN_MAKASIH: "Sama-sama Bos! Senang bisa bantu. Kalo ada lagi, ketik *halo* ya.",
+  PESAN_MAKASIH: "Sama-sama! Senang bisa membantu. Kalo ada lagi, ketik *halo* ya.",
 
   // === 9. KATA-KATA KALO BOT GAK NGERTI BOS ===
   PESAN_GAK_NGERTI: `Hmm, gua gak ngerti Bos, maksud lu YA atau TIDAK Bos?
