@@ -10,21 +10,17 @@ const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_ID;
 const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
 
-// ===== AUTO NARIK - INI YANG LU MAU =====
-// Dia baca folder ini, narik semua .js kecuali index.js
-// File lain GAK DIGANGGU, cuma dibaca
+// NARIK AUTO DARI FILE menu.js + FILE LAIN
+// Cuma baca, gak ganggu file lain
 const DAUN = {};
 for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !== 'index.js')) {
   try {
-    DAUN[file.replace('.js','')] = require('./' + file);
-    console.log("Auto narik OK: " + file);
+    DAUN[file.replace('.js', '')] = require('./' + file);
   } catch (e) {
-    console.log("Auto narik GAGAL: " + file + " | " + e.message);
-    // Kalo file itu error, DAUN nya kosong, tapi bot JANGAN MATI, lanjut aja
+    console.log("Gagal narik: " + file);
   }
 }
 
-// SATPAM 24 JAM
 let lastChatWarga = {};
 let pending = null;
 function bisaKirimGratis(no) {
@@ -43,16 +39,15 @@ async function kirim(no, teks) {
 async function jawabAI(pesan) {
   try {
     const r = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`, {
-      contents: [{ parts: [{ text: `Kamu pegawai Digital Sungai Jalau yang sabar. Jawab sopan, singkat max 3 kalimat, jangan ngarang desil/surat. Pesan: "${pesan}"` }] }]
+      contents: [{ parts: [{ text: `Kamu pegawai Digital Sungai Jalau yang sabar. Jawab sopan, singkat max 3 kalimat. Pesan: "${pesan}"` }] }]
     });
     return r.data.candidates[0].content.parts[0].text;
   } catch (e) {
     console.log("AI error:", e.message);
-    return null; // Kalo AI error, balikin null, JANGAN balas "Maaf ya..."
+    return null;
   }
 }
 
-// FUNGSI AMBIL ISI DAUN - SEMUA FORMAT
 function ambilIsi(isi) {
   if (!isi) return null;
   if (typeof isi === 'string') return isi;
@@ -89,10 +84,9 @@ app.post('/webhook', async (req, res) => {
     let pesan = msg.text.body.trim();
     let kecil = pesan.toLowerCase();
 
-    // SATPAM
     if (pengirim === NO_BOS && kecil === "lanjut kirim" && pending) {
       let p = pending; pending = null;
-      return kirim(p.no, `Hasil cek desil kamu: DESIL ${p.desil} (dilanjutin Bos)`);
+      return kirim(p.no, `Hasil cek desil kamu: DESIL ${p.desil}`);
     }
     if (pengirim === NO_BOS && kecil === "batal kirim" && pending) {
       pending = null; return kirim(pengirim, "Siap Bos, dibatalin.");
@@ -104,48 +98,35 @@ app.post('/webhook', async (req, res) => {
       let desil = parseInt(parts[1]);
       if (!bisaKirimGratis(noWarga)) {
         pending = { no: noWarga, desil };
-        return kirim(pengirim, `⚠️ STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
+        return kirim(pengirim, `STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
       }
     }
 
-    // OTAK - LANGKAH 1: COBA DAUN AUTO DULU
-    // Kalo warga ketik "menu" / "hello", coba DAUN.menu dulu
+    // NARIK AUTO DARI FILE menu.js
     if (["halo","hai","hello","hallo","assalamualaikum","menu","mulai"].includes(kecil)) {
       if (DAUN.menu) {
         if (typeof DAUN.menu === 'function') return kirim(pengirim, await DAUN.menu(pesan, pengirim, { kirim, NO_BOS, NO_KANTOR }));
         let t = ambilIsi(DAUN.menu);
         if (t) return kirim(pengirim, t);
       }
-      // Kalo DAUN.menu gagal / kosong, JANGAN ke AI, pake MENU CADANGAN di bawah
-    } else {
-      for (let nama of Object.keys(DAUN)) {
-        if (kecil.includes(nama)) {
-          let isi = DAUN[nama];
-          if (typeof isi === 'function') return kirim(pengirim, await isi(pesan, pengirim, { kirim, NO_BOS, NO_KANTOR }));
-          let t = ambilIsi(isi);
-          if (t) return kirim(pengirim, t);
-        }
+    }
+
+    // NARIK AUTO DARI FILE LAIN - surat.js, posyandu.js, dll
+    for (let nama of Object.keys(DAUN)) {
+      if (nama === 'menu') continue;
+      if (kecil.includes(nama)) {
+        let isi = DAUN[nama];
+        if (typeof isi === 'function') return kirim(pengirim, await isi(pesan, pengirim, { kirim, NO_BOS, NO_KANTOR }));
+        let t = ambilIsi(isi);
+        if (t) return kirim(pengirim, t);
       }
     }
 
-    // OTAK - LANGKAH 2: MENU CADANGAN (MENU LAMA JAM 21.00) - INI KUNCINYA
-    // Kalo AUTO gagal, pake ini, jadi bot GAK PERNAH balas "Maaf ya..."
-    if (pesanKecilIncludes(kecil, "surat")) return kirim(pengirim, "Untuk surat, datang ke Kantor Desa Sungai Jalau bawa KTP & KK.");
-    if (kecil.includes("posyandu") || kecil.includes("jadwal")) return kirim(pengirim, "Jadwal Posyandu: Selasa jam 9 di Balai Desa Sungai Jalau.");
-    if (kecil.includes("pelayanan") || kecil.includes("kantor")) return kirim(pengirim, "Pelayanan Kantor: Senin - Jumat jam 08.00 - 14.00. Mau urus apa? Ketik: surat / desil / posyandu");
-    if (kecil.includes("dtks") || kecil.includes("desil")) return kirim(pengirim, "Untuk cek desil, kirim No KK kamu. Contoh: 140101xxxxxx");
-    if (["halo","hai","hello","hallo","assalamualaikum","menu","mulai"].includes(kecil)) return kirim(pengirim, "Halo! Selamat datang di Digital Sungai Jalau. Mau tanya surat, jadwal posyandu, atau cek desil? Silahkan ketik aja.");
-
-    // OTAK - LANGKAH 3: BARU KE AI, KALO DAUN + CADANGAN GAK KETEMU
     let jawabanAI = await jawabAI(pesan);
     if (jawabanAI) return kirim(pengirim, jawabanAI);
-    // Kalo AI juga error, balas menu cadangan, JANGAN "Maaf ya..."
-    return kirim(pengirim, "Halo! Selamat datang di Digital Sungai Jalau. Mau tanya surat, jadwal posyandu, atau cek desil? Silahkan ketik aja.");
 
   } catch (e) { console.log(e); }
 });
-
-function pesanKecilIncludes(kecil, kata) { return kecil.includes(kata); }
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log("Bot jalan di port " + PORT));
