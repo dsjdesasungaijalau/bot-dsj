@@ -1,5 +1,8 @@
 const { kirim } = require("./kirim");
-const { antrian, dataWarga } = require("./otak");
+
+// Bikin sendiri di sini, biar gak ngambil dari otak.js yang gak ada
+let antrian = {};
+let dataWarga = {};
 
 async function handleDtks(pengirim, pesan, p) {
   if (p.includes("itu apa") || p.includes("apa itu") || p === "desil" || p === "dtks") {
@@ -31,4 +34,4 @@ async function handleDtks(pengirim, pesan, p) {
   return false;
 }
 
-module.exports = { handleDtks };
+module.exports = { handleDtks, antrian, dataWarga };
