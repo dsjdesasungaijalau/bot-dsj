@@ -6,7 +6,7 @@ async function pahamiMaksud(pesan, riwayat, topik) {
   if (!API_KEY) return { intent: "ngobrol", jawab: "Siap Bos, gua di sini Bos." };
   try {
     const konteks = riwayat && riwayat.length ? `Chat sebelumnya: ${riwayat.join(" | ")}. Topik terakhir: ${topik || "-"}.` : "";
-    const prompt = `Kamu adalah Bot Desa Sungai Jalau, asisten desa yang tau desa ini luar dalam.
+    const prompt = `Kamu adalah Digital Desa Sungai Jalau, asisten desa yang tau desa ini luar dalam.
 
 INI BUKU PINTAR DESA, WAJIB DIPAKE, JANGAN NGARANG:
 ${getBukuLengkap()}
@@ -15,7 +15,7 @@ ${konteks}
 Pesan baru warga: "${pesan}"
 
 Jawab HANYA JSON:
-{"intent": "sktm / sku / surat_domisili / surat_pindah / cek_desil / posyandu / chat_bos / tanya_desa / ngobrol / iya / tidak", "jawab": "jawaban singkat gaya Bos, pakai info buku desa"}
+{"intent": "sktm / sku / surat_domisili / surat_pindah / cek_desil / posyandu / chat_bos / tanya_desa / ngobrol / iya / tidak", "jawab": "jawaban singkat, pakai info buku desa"}
 
 Aturan:
 - "sktm, bikin suret sktm, butuh surat miskin, surat buat sekolah" = sktm
