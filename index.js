@@ -9,9 +9,9 @@ const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_ID;
 const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
-// NARIK AUTO DARI FILE menu.js + FILE LAIN
+// NARIK AUTO DARI FILE INI AJA: dtks.js, menu.js, pelayanan.js, posyandu.js, surat.js
+// AI UDAH DIHAPUS, GAK ADA GEMINI LAGI
 const DAUN = {};
 for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !== 'index.js')) {
   try {
@@ -34,26 +34,6 @@ async function kirim(no, teks) {
       messaging_product: "whatsapp", to: no, type: "text", text: { body: teks }
     }, { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } });
   } catch (e) { console.log("Gagal kirim:", e.response?.data || e.message); }
-}
-
-// AI UDAH DI UPDATE + AUTO COBA LAGI KALO GOOGLE PENUH
-async function jawabAI(pesan) {
-  if (!GEMINI_API_KEY) {
-    console.log("AI error: GEMINI_API_KEY kosong di ENV");
-    return null;
-  }
-  for (let coba = 1; coba <= 3; coba++) {
-    try {
-      const r = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${GEMINI_API_KEY}`, {
-        contents: [{ parts: [{ text: `Kamu pegawai Digital Sungai Jalau yang sabar. Jawab sopan, singkat max 3 kalimat. Pesan: "${pesan}"` }] }]
-      });
-      return r.data.candidates[0].content.parts[0].text;
-    } catch (e) {
-      console.log(`AI error coba ${coba}:`, e.response?.data?.error?.message || e.message);
-      if (coba < 3) await new Promise(res => setTimeout(res, 2000));
-    }
-  }
-  return null;
 }
 
 function ambilIsi(isi) {
@@ -92,6 +72,7 @@ app.post('/webhook', async (req, res) => {
     let pesan = msg.text.body.trim();
     let kecil = pesan.toLowerCase();
 
+    // SATPAM - TETAP DI INDEX.JS, BUKAN MENU, BUKAN AI
     if (pengirim === NO_BOS && kecil === "lanjut kirim" && pending) {
       let p = pending; pending = null;
       return kirim(p.no, `Hasil cek desil kamu: DESIL ${p.desil}`);
@@ -117,9 +98,10 @@ app.post('/webhook', async (req, res) => {
         let t = ambilIsi(DAUN.menu);
         if (t) return kirim(pengirim, t);
       }
+      return;
     }
 
-    // NARIK AUTO DARI FILE LAIN
+    // NARIK AUTO DARI FILE dtks.js, pelayanan.js, posyandu.js, surat.js
     for (let nama of Object.keys(DAUN)) {
       if (nama === 'menu') continue;
       if (kecil.includes(nama)) {
@@ -130,8 +112,8 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    let jawabanAI = await jawabAI(pesan);
-    if (jawabanAI) return kirim(pengirim, jawabanAI);
+    // KALO GAK KETEMU DI FILE MANAPUN, DIEM AJA, GAK PAKE AI
+    // Biar gak ngarang, biar gak error high demand lagi
 
   } catch (e) { console.log(e); }
 });
