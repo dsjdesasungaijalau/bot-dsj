@@ -1,10 +1,10 @@
-// index.js - DIGITAL SUNGAI JALAU - FINAL SESUAI RENDER
+// index.js - DIGITAL SUNGAI JALAU - TERBARU
 const express = require('express');
 const axios = require('axios');
 const app = express();
 app.use(express.json());
 
-// SESUAIKAN SAMA NAMA DI RENDER LU
+// NAMA SESUAI RENDER LU - JANGAN DIGANTI LAGI
 const TOKEN = process.env.WHATSAPP_TOKEN || process.env.TOKEN;
 const VERIFY = process.env.VERIFY_TOKEN;
 const PHONE_ID = process.env.WHATSAPP_PHONE_ID || process.env.PHONE_NUMBER_ID;
@@ -70,7 +70,7 @@ app.post('/webhook', async (req, res) => {
     const teks = msg.text.body.trim();
     const teksLower = teks.toLowerCase();
 
-    if (['halo','hai','hi','assalamualaikum','menu','0','kembali'].includes(teksLower) || teks === '0') {
+    if (['halo','hai','hi','assalamualaikum','menu','kembali'].includes(teksLower) || teks === '0') {
       state[dari] = { menu: 'utama' };
       await kirimMenuUtama(dari);
       return;
@@ -131,23 +131,47 @@ app.post('/webhook', async (req, res) => {
       return;
     }
 
+    // FIX ERROR NIK: 2 - Kalo NIK nya pendek, jangan diteruskan
     if (s.menu === 'dtks_desil') {
+      if (teks.length < 10) {
+        await kirimPesan(dari, `NIK nya kurang lengkap kak, ketik NIK 16 digit ya kak 🙏
+Contoh: 1234567890123456
+
+Atau ketik 0 untuk kembali.`);
+        return;
+      }
       await dtksMod.prosesDTKS(dari, teks, 'CEK DESIL', kirimPesan, NO_BOS, NO_KANTOR);
       state[dari] = { menu: 'utama' };
       return;
     }
     if (s.menu === 'dtks_daftar') {
+      if (teks.length < 10) {
+        await kirimPesan(dari, `NIK nya kurang lengkap kak, ketik NIK 16 digit ya kak 🙏
+Contoh: 1234567890123456
+
+Atau ketik 0 untuk kembali.`);
+        return;
+      }
       await dtksMod.prosesDTKS(dari, teks, 'CEK DAFTAR DTKS', kirimPesan, NO_BOS, NO_KANTOR);
       state[dari] = { menu: 'utama' };
       return;
     }
 
-    if (s.menu === 'posyandu' && posyanduMod.handlePosyandu) {
-      await posyanduMod.handlePosyandu(dari, teks, state, kirimPesan, NO_BOS, NO_KANTOR, kirimMenuUtama);
+    if (s.menu === 'posyandu' || s.menu === 'posyandu_daftar' || s.menu === 'posyandu_tanya') {
+      if (posyanduMod.handlePosyandu) {
+        await posyanduMod.handlePosyandu(dari, teks, state, kirimPesan, NO_BOS, NO_KANTOR, kirimMenuUtama);
+        return;
+      }
+      await kirimPesan(dari, 'Menu Posyandu belum dibuat, ketik 0');
       return;
     }
-    if (s.menu === 'pelayanan' && pelayananMod.handlePelayanan) {
-      await pelayananMod.handlePelayanan(dari, teks, state, kirimPesan, NO_BOS, NO_KANTOR, kirimMenuUtama);
+
+    if (s.menu === 'pelayanan' || s.menu.startsWith('pelayanan_')) {
+      if (pelayananMod.handlePelayanan) {
+        await pelayananMod.handlePelayanan(dari, teks, state, kirimPesan, NO_BOS, NO_KANTOR, kirimMenuUtama);
+        return;
+      }
+      await kirimPesan(dari, 'Menu Pelayanan belum dibuat, ketik 0');
       return;
     }
 
