@@ -165,6 +165,11 @@ app.post('/webhook', async (req, res) => {
     }
     if (pesanKecil.includes("pembaharuan desil") || pesanKecil.includes("perubahan desil") || pesanKecil.includes("update desil")) { await mulaiPengajuanDesilDTSN(pengirim, "PERUBAHAN DESIL"); return; }
     if (isMintaCekDesil(pesanKecil)) { otak.menungguCekDesil[pengirim]={step:"kk",kk:"",nama:""}; await kirim(pengirim, "Untuk cek desil, kirim No KK Anda.\nContoh: 140101xxxxxx"); return; }
+    // PATCH BARU: Kalo lagi nunggu KK tapi warga malah nanya, jawab dulu
+    if (otak.menungguCekDesil[pengirim] && otak.menungguCekDesil[pengirim].step === "kk" && (pesanKecil.includes("apa") || pesanKecil.includes("desil tu") || pesanKecil.includes("itu apa") || pesanKecil.includes("?") || pesanKecil.includes("bos desil"))) {
+      delete otak.menungguCekDesil[pengirim];
+      return kirim(pengirim, "Desil itu peringkat kesejahteraan 1-10 Bos. Desil 1 paling miskin, Desil 10 paling mampu. Desil 1-4 bisa ajukan PKH / BPNT / PBI-JK.\n\nMau lanjut cek desil? Ketik *cek desil* lagi ya.");
+    }
     if (otak.menungguCekDesil[pengirim] && otak.menungguCekDesil[pengirim].step === "kk") {
       let kk=pesan.replace(/[^0-9]/g,"");
       if (kk.length < 10) { delete otak.menungguCekDesil[pengirim]; }
@@ -194,6 +199,10 @@ app.post('/webhook', async (req, res) => {
     }
     if (pesanKecil.includes("terima kasih") || pesanKecil.includes("makasih") || pesanKecil.includes("thank")) {
       return kirim(pengirim, "Sama-sama Bos! Senang bisa bantu. Kalo ada lagi, ketik *halo* ya.");
+    }
+    // PATCH BARU: Kalo ada kata desil / dtsn / apa, langsung jawab, jangan bilang gak paham
+    if (pesanKecil.includes("desil") || pesanKecil.includes("dtsn")) {
+      return kirim(pengirim, "Desil itu peringkat kesejahteraan 1-10 Bos. Desil 1 paling miskin, Desil 10 paling mampu. Desil 1-4 bisa ajukan PKH / BPNT / PBI-JK.\n\nMau cek desil? Ketik *cek desil*");
     }
     if (isNasional && isNasional(pesanKecil)) {
       try { let j = await tanyaAI(pesan, pengirim); return kirim(pengirim, j); } catch(e) {}
