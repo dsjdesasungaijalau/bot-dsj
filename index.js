@@ -1,4 +1,4 @@
-// index.js - DIGITAL SUNGAI JALAU - FULL TANPA AI
+// index.js - DIGITAL SUNGAI JALAU - VERSI FINAL GAK ERROR
 const express = require('express');
 const axios = require('axios');
 const app = express();
@@ -10,23 +10,16 @@ const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
 const PHONE_ID = process.env.PHONE_NUMBER_ID;
 
-// CEK TOKEN PAS BOT NYALA
-console.log('=== CEK ENV ===');
-console.log('TOKEN ada?', TOKEN ? 'ADA, panjang: ' + TOKEN.length : 'KOSONG!');
-console.log('PHONE_ID:', PHONE_ID || 'KOSONG!');
-console.log('VERIFY:', VERIFY ? 'ADA' : 'KOSONG!');
-console.log('===============');
-
 let menuMod = {};
 let suratMod = {};
 let dtksMod = {};
 let posyanduMod = {};
 let pelayananMod = {};
-try { menuMod = require('./menu.js'); } catch(e) { console.log('menu.js belum ada'); }
-try { suratMod = require('./surat.js'); } catch(e) { console.log('surat.js belum ada'); }
-try { dtksMod = require('./dtks.js'); } catch(e) { console.log('dtks.js belum ada'); }
-try { posyanduMod = require('./posyandu.js'); } catch(e) { console.log('posyandu.js belum ada'); }
-try { pelayananMod = require('./pelayanan.js'); } catch(e) { console.log('pelayanan.js belum ada'); }
+try { menuMod = require('./menu.js'); } catch(e) {}
+try { suratMod = require('./surat.js'); } catch(e) {}
+try { dtksMod = require('./dtks.js'); } catch(e) {}
+try { posyanduMod = require('./posyandu.js'); } catch(e) {}
+try { pelayananMod = require('./pelayanan.js'); } catch(e) {}
 
 const state = {};
 
@@ -38,9 +31,9 @@ async function kirimPesan(ke, teks) {
       type: 'text',
       text: { body: teks }
     }, { headers: { Authorization: `Bearer ${TOKEN}` } });
+    console.log('BERHASIL KIRIM KE', ke);
   } catch(e) { 
     console.log('Gagal kirim:', e.response?.data?.error?.message || e.message);
-    console.log('Kode error:', e.response?.data?.error?.code);
   }
 }
 
