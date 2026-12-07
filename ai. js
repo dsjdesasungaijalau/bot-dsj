@@ -1,4 +1,5 @@
-const { GEMINI_KEY, NAMA_KANTOR } = require("./config");
+const GEMINI_KEY = process.env.GEMINI_KEY;
+const NAMA_KANTOR = process.env.NAMA_KANTOR || "Kantor Desa";
 
 async function artikan(p) {
   p = p.toLowerCase();
