@@ -15,22 +15,33 @@ function ubahSingkatanKeSurat(p) {
 async function handleSurat(pengirim, pesan, p) {
   if (!p) p = pesan.toLowerCase();
   let pBersih = ubahSingkatanKeSurat(p);
-  // FIX PALING PENTING BOS - KALO LAGI NUNGGU YA/TIDAK, JANGAN UBAH PESAN JADI "mau bikin SKTM" BOS!
-  // KALO PESAN ASLINYA "Ya" TAPI YANG DATENG "mau bikin SKTM" DARI index.js, ANGGAP AJA YA BOS!
+  let jAwal = perbaikiTypo(pesan).trim();
+
+  // === TOMBOL KELUAR BOS! INI YANG BIKIN GAK BEGO LAGI BOS! ===
+  // KALO WARGA KETIK MENU / KEMBALI / BATAL / HALO / HAHA, JANGAN DIKUNCI DI YA/TIDAK BOS!
+  if (antrian[pengirim]) {
+    if (jAwal === "menu" || jAwal.includes("menu") || jAwal === "kembali" || jAwal.includes("kembali") || jAwal === "batal" || jAwal.includes("batal") || jAwal === "halo" || jAwal === "hai" || jAwal === "haha" || jAwal === "wkwk" || jAwal === "hehe" || jAwal === "stop" || jAwal === "udah" || jAwal === "gak jadi" || jAwal.includes("gak jadi") || jAwal === "keluar") {
+      delete antrian[pengirim]; delete dataWarga[pengirim];
+      await kirim(pengirim, `Siap Bos! Udah dibatalin ya Bos.\n\nMau yang mana Bos?\n\n1. Ketik *cek desil*\n2. Ketik *surat* buat bikin surat\n3. Ketik *posyandu*\n4. Ketik *mau chat bos*`);
+      return true;
+    }
+  }
+
   if (antrian[pengirim] === "tunggu_ya_tidak") {
-    let j = perbaikiTypo(pesan).trim();
-    // OBAT BOS: kalau index.js salah kirim "mau bikin sktm" padahal warga bilang Ya, anggap Ya juga Bos
-    if (j === "ya" || j === "iya" || j === "y" || j === "betul" || j === "benar" || j === "sudah benar" || j === "udah bener" || j.includes("mau bikin sktm") || j.includes("mau bikin sku") || j.includes("mau bikin surat")) {
+    let j = jAwal;
+    if (j === "ya" || j === "iya" || j === "y" || j === "betul" || j === "benar" || j === "sudah benar" || j === "udah bener" || j === "iya betul" || j === "ya betul" || j === "yoi" || j.includes("mau bikin sktm") || j.includes("mau bikin sku") || j.includes("mau bikin surat")) {
       let d = dataWarga[pengirim] || {}; let noBos = process.env.NO_BOS;
       await kirim(noBos, `🔔 PENGAJUAN SURAT BARU BOS!\nJenis: ${d.jenisSurat}\nDari: ${pengirim}\nNama: ${d.nama}\nNIK: ${d.nik}`);
       await kirim(pengirim, `Siap Bos! Pengajuan ${d.jenisSurat} lu udah diteruskan ke Bos Bos.\nNama: ${d.nama}\nNIK: ${d.nik}\nTunggu Bos proses ya Bos.`);
       delete antrian[pengirim]; delete dataWarga[pengirim]; return true;
     }
-    if (j === "tidak" || j === "gak" || j === "tidak benar" || j.includes("tidak") || j.includes("salah") || j === "tdk") {
+    if (j === "tidak" || j === "gak" || j === "tidak benar" || j.includes("tidak") || j.includes("salah") || j === "tdk" || j === "nggak") {
       await kirim(pengirim, `Oke Bos, diulang ya Bos.\nKirim Nama Lengkap lu lagi Bos:`);
       antrian[pengirim] = "tunggu_nama_surat"; return true;
     }
-    await kirim(pengirim, `Ketik YA kalo udah bener Bos, ketik TIDAK kalo mau ulang Bos.`); return true;
+    // KALO WARGA NGETIK NGACO, JANGAN MUTER BOS! KASIH TOMBOL KELUAR BOS!
+    await kirim(pengirim, `Hmm, gua gak ngerti Bos, maksud lu YA atau TIDAK Bos?\n\nKetik YA kalo Nama & NIK lu udah bener.\nKetik TIDAK kalo mau ulang.\nKetik MENU kalo mau batalin.`);
+    return true;
   }
   if (antrian[pengirim] === "tunggu_nama_surat") { await kirim(pengirim, `Nama ${pesan} sudah dicatat.\nSilahkan kirim NIK Anda (16 angka):`); if (!dataWarga[pengirim]) dataWarga[pengirim] = {}; dataWarga[pengirim].nama = pesan; antrian[pengirim] = "tunggu_nik_surat"; return true; }
   if (antrian[pengirim] === "tunggu_nik_surat") { await kirim(pengirim, `NIK ${pesan} sudah dicatat.\nSudah benar? Ketik: YA / TIDAK`); if (!dataWarga[pengirim]) dataWarga[pengirim] = {}; dataWarga[pengirim].nik = pesan; antrian[pengirim] = "tunggu_ya_tidak"; return true; }
