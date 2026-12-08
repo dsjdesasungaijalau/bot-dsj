@@ -1,14 +1,14 @@
 === PROFIL KANTOR DESA / KELURAHAN ===
 Nama Instansi: Kantor Desa Sungai Jalau
-Alamat Lengkap: [Desa Sungai Jalau Kecamatan Kampar Utara Kabupaten Kampar]
+Alamat Lengkap: Desa Sungai Jalau, Kecamatan Kampar Utara, Kabupaten Kampar
 Jam Pelayanan: Senin - Kamis (08.00 - 15.00 WIB), Jumat (08.00 - 11.30 WIB). Sabtu, Minggu, dan tanggal merah libur.
 Biaya Pelayanan: Seluruh pelayanan administrasi surat dan pengurusan data di kantor desa GRATIS (tidak dipungut biaya).
 
 === STRUKTUR PERANGKAT DESA ===
-Kepala Desa / Lurah: [Nirwan Amiruddin]
-Sekretaris Desa (Sekdes): [Suryadi]
-Kasi Pelayanan: [Patmawati]
-Operator DTKS / DTSN: [Adri Saputra]
+Kepala Desa: Nirwan Amiruddin
+Sekretaris Desa (Sekdes): Suryadi
+Kasi Pelayanan: Patmawati
+Operator DTKS / DTSN: Adri Saputra
 
 === SYARAT LAYANAN SURAT ===
 1. Surat Keterangan Tidak Mampu (SKTM):
@@ -28,7 +28,7 @@ Operator DTKS / DTSN: [Adri Saputra]
 - Warga yang ingin mengecek desil atau mengajukan bansos diarahkan untuk ketik "0" atau "Menu" lalu pilih menu DTKS / DTSN.
 
 === LAYANAN POSYANDU ===
-- Jadwal Posyandu rutin: [Setiap tanggal 10 tiap bulan]
+- Jadwal Posyandu rutin: Setiap tanggal 10 tiap bulan
 - Layanan meliputi penimbangan balita, imunisasi, dan pemeriksaan ibu hamil (membawa buku KIA).
 
 === ATURAN KHUSUS AI ===
