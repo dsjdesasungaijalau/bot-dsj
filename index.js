@@ -105,7 +105,6 @@ async function kirimMenuUtama(pengirim) {
 2. DTKS / DTSN
 3. Posyandu
 4. Pelayanan & Pengaduan
-5. Tanya AI
 
 Ketik angka nya aja`
   );
@@ -287,19 +286,7 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // === 5. MODE TANYA AI (HANYA AKTIF JIKA SUDAH PILIH MENU 5) ===
-    if (ingatan[pengirim] === "mode_ai" && ["0", "menu", "keluar", "selesai", "batal"].includes(kecil)) {
-      return await kirimMenuUtama(pengirim);
-    }
-    if (ingatan[pengirim] === "mode_ai") {
-      if (DAUN.ai && typeof DAUN.ai.jawabAI === 'function') {
-        const balasanAI = await DAUN.ai.jawabAI(pengirim, pesan);
-        return kirim(pengirim, balasanAI);
-      }
-      return kirim(pengirim, "Modul AI belum aktif. Ketik *0* atau *Menu* untuk kembali.");
-    }
-
-    // === 6. STATE SUB-MENU AKTIF ===
+    // === 5. STATE SUB-MENU AKTIF ===
     if (["surat_menu", "surat_sktm", "surat_domisili", "surat_usaha", "surat_lainnya"].includes(ingatan[pengirim])) {
       if (DAUN.surat && DAUN.surat.handleSurat) {
         if (!stateSurat[pengirim]) stateSurat[pengirim] = { menu: 'surat' };
@@ -408,7 +395,7 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // === 7. PILIHAN MENU UTAMA ===
+    // === 6. PILIHAN MENU UTAMA (1-4) ===
     if (ingatan[pengirim] === "menu" || !ingatan[pengirim]) {
       if (kecil === "1" && DAUN.surat && DAUN.surat.kirimMenuSurat) {
         ingatan[pengirim] = "surat_menu";
@@ -445,16 +432,9 @@ app.post('/webhook', async (req, res) => {
         ingatan[pengirim] = "pelayanan_menu";
         return await DAUN.menu.kirimMenuPelayanan(pengirim, kirim);
       }
-      if (kecil === "5") {
-        ingatan[pengirim] = "mode_ai";
-        return kirim(
-          pengirim,
-          "🤖 *Mode Tanya AI Aktif*\nSilakan ketik pertanyaan apa saja.\n\nKetik *0* atau *Menu* untuk keluar dan kembali ke menu utama."
-        );
-      }
     }
 
-    // === 8. PERINTAH SAPAAN & KATA KUNCI LAYANAN ===
+    // === 7. PERINTAH SAPAAN & KATA KUNCI LAYANAN ===
     if (["halo", "hai", "hello", "hallo", "assalamualaikum", "menu", "mulai", "0"].includes(kecil)) {
       return await kirimMenuUtama(pengirim);
     }
@@ -477,6 +457,12 @@ app.post('/webhook', async (req, res) => {
       ingatan[pengirim] = "posyandu_menu";
       statePosyandu[pengirim] = { menu: 'posyandu' };
       return await DAUN.posyandu.kirimMenuPosyandu(pengirim, kirim);
+    }
+
+    // === 8. FALLBACK OTOMATIS KE AI (TANPA PERLU PILIH MENU 5) ===
+    if (DAUN.ai && typeof DAUN.ai.jawabAI === 'function') {
+      const balasanAI = await DAUN.ai.jawabAI(pengirim, pesan);
+      return kirim(pengirim, balasanAI);
     }
 
     let t = ambilIsi(DAUN.menu);
