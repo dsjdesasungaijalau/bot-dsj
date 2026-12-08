@@ -1,0 +1,37 @@
+=== PROFIL KANTOR DESA / KELURAHAN ===
+Nama Instansi: Kantor Desa / Kelurahan Sungai Jalau
+Alamat Lengkap: [Isi alamat lengkap kantor desa, RT/RW, Kecamatan, Kabupaten]
+Jam Pelayanan: Senin - Kamis (08.00 - 15.00 WIB), Jumat (08.00 - 11.30 WIB). Sabtu, Minggu, dan tanggal merah libur.
+Biaya Pelayanan: Seluruh pelayanan administrasi surat dan pengurusan data di kantor desa GRATIS (tidak dipungut biaya).
+
+=== STRUKTUR PERANGKAT DESA ===
+Kepala Desa / Lurah: [Isi Nama Kepala Desa / Lurah]
+Sekretaris Desa (Sekdes): [Isi Nama Sekdes]
+Kasi Pelayanan: [Isi Nama Petugas Pelayanan]
+Operator DTKS / DTSN: [Isi Nama Operator / Staf]
+
+=== SYARAT LAYANAN SURAT ===
+1. Surat Keterangan Tidak Mampu (SKTM):
+   - Fotokopi / foto KTP dan Kartu Keluarga (KK)
+   - Surat pengantar dari RT/RW setempat
+   - Keterangan keperluan pembuatan SKTM (misal: sekolah, rumah sakit, beasiswa)
+2. Surat Keterangan Domisili:
+   - Fotokopi / foto KTP dan KK
+   - Surat pengantar RT/RW (untuk pendatang wajib melampirkan surat pindah dari daerah asal)
+3. Surat Keterangan Usaha (SKU):
+   - Fotokopi / foto KTP dan KK
+   - Foto tempat/jenis usaha yang dijalankan dan alamat lokasi usaha
+
+=== LAYANAN DTKS / DTSN & BANSOS (PKH, BPNT, PBI-JK) ===
+- Pengecekan Desil, pendaftaran keluarga baru DTSN, tambah anggota, pindah domisili, dan pembaruan data diproses oleh Operator Desa.
+- Jadwal pencairan PKH dan BPNT dilakukan bertahap sesuai ketetapan Pemerintah Pusat (Kemensos) melalui KKS/penyalur resmi. Pihak desa tidak menetapkan tanggal pasti pencairan dan tidak bisa menjanjikan kelolosan penerima.
+- Warga yang ingin mengecek desil atau mengajukan bansos diarahkan untuk ketik "0" atau "Menu" lalu pilih menu DTKS / DTSN.
+
+=== LAYANAN POSYANDU ===
+- Jadwal Posyandu rutin: [Isi jadwal, misal: Setiap tanggal 10 tiap bulan di Balai Desa / Posyandu Melati]
+- Layanan meliputi penimbangan balita, imunisasi, dan pemeriksaan ibu hamil (membawa buku KIA).
+
+=== ATURAN KHUSUS AI ===
+- Gunakan HANYA data di atas untuk menjawab pertanyaan profil desa, jadwal, dan persyaratan.
+- Jangan pernah mengarang nama pejabat, nomor rekening, angka desil warga, atau tanggal pencairan bansos.
+- Jika warga menanyakan hal yang belum tertulis di atas atau urusan pribadi/mendesak, jawab dengan sopan: "Untuk hal tersebut belum ada di catatan saya, nanti saya teruskan ke Bos / Kantor ya."
