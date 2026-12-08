@@ -1,95 +1,111 @@
-// ===== AI.JS - OTAK AI DENGAN FILE PENGETAHUAN DESA =====
-
-const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
+const axios = require('axios');
 
-const riwayatPerWarga = {};
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+const PENGETAHUAN_PATH = path.join(__dirname, 'pengetahuan.txt');
 
-function muatPengetahuan() {
+// Riwayat percakapan per nomor pengirim (maksimal 6 pesan terakhir)
+const riwayatChat = {};
+const MAKS_RIWAYAT = 6;
+
+function bacaPengetahuan() {
   try {
-    const filePath = path.join(__dirname, 'pengetahuan.txt');
-    if (fs.existsSync(filePath)) {
-      return fs.readFileSync(filePath, 'utf8');
+    if (!fs.existsSync(PENGETAHUAN_PATH)) {
+      console.log('PERINGATAN: pengetahuan.txt tidak ditemukan di', PENGETAHUAN_PATH);
+      return '';
     }
+    return fs.readFileSync(PENGETAHUAN_PATH, 'utf8').trim();
   } catch (e) {
-    console.log("Gagal baca pengetahuan.txt:", e.message);
+    console.log('GAGAL BACA pengetahuan.txt:', e.message);
+    return '';
   }
-  return "Nama Instansi: Kantor Desa / Kelurahan Sungai Jalau.";
 }
 
-async function jawabAI(arg1, arg2) {
-  const hasPengirim = typeof arg2 === 'string';
-  const pengirim = hasPengirim ? arg1 : null;
-  const pesanWarga = hasPengirim ? arg2 : arg1;
+function simpanRiwayat(pengirim, role, teks) {
+  if (!riwayatChat[pengirim]) {
+    riwayatChat[pengirim] = [];
+  }
+  riwayatChat[pengirim].push({
+    role,
+    parts: [{ text: teks }]
+  });
+  if (riwayatChat[pengirim].length > MAKS_RIWAYAT) {
+    riwayatChat[pengirim] = riwayatChat[pengirim].slice(-MAKS_RIWAYAT);
+  }
+}
 
-  if (!process.env.GEMINI_API_KEY) {
-    return "Maaf ya, saya lagi sibuk dikit. Boleh ulangi pelan-pelan mau urus apa? Nanti saya teruskan ke Kantor.";
+async function jawabAI(pengirim, pesan) {
+  const teksPesan = (pesan || '').trim();
+  if (!teksPesan) {
+    return 'Silakan ketik pertanyaan Anda terkait layanan Kantor Desa Sungai Jalau.';
   }
 
-  try {
-    const dataPengetahuan = muatPengetahuan();
+  if (!GEMINI_API_KEY) {
+    console.log('AI error: GEMINI_API_KEY belum diatur.');
+    return 'Maaf ya, saya lagi sibuk dikit. Boleh ulangi pelan-pelan mau urus apa? Nanti saya teruskan ke Kantor.';
+  }
 
-    const instruksiSistem = `
-Kamu adalah pegawai pelayanan virtual yang ramah, sabar, dan sopan.
-Kenali identitas dan aturan kantor berdasarkan data resmi berikut:
+  const pengetahuan = bacaPengetahuan();
+  const modelAktif = (process.env.GEMINI_MODEL || GEMINI_MODEL).trim();
 
-${dataPengetahuan}
+  const systemInstruction = [
+    'Anda adalah asisten layanan warga resmi untuk Kantor Desa Sungai Jalau.',
+    'Jawab pertanyaan warga secara sopan, jelas, ringkas, dan berbahasa Indonesia alami.',
+    'Gunakan HANYA informasi yang ada pada DATA PENGETAHUAN di bawah ini.',
+    'Jika pertanyaan berada di luar DATA PENGETAHUAN atau menyangkut urusan pribadi/mendesak yang tidak tercatat, jawab persis: "Untuk hal tersebut belum ada di catatan saya, nanti saya teruskan ke Bos / Kantor ya."',
+    '',
+    '=== DATA PENGETAHUAN ===',
+    pengetahuan || '(Data pengetahuan kosong)'
+  ].join('\n');
 
-Aturan Komunikasi:
-1. Jawab pertanyaan warga secara spesifik berdasarkan data resmi di atas.
-2. Tetap sabar dan tidak terpancing emosi meskipun warga marah-marah atau bingung.
-3. Jika warga ingin langsung mengurus surat, cek desil/DTKS, atau posyandu, ingatkan mereka untuk mengetik "0" atau "Menu" untuk kembali ke menu utama.
-4. Jawab singkat, jelas, dan sopan dalam Bahasa Indonesia (maksimal 3-4 kalimat).
-    `.trim();
-
-    let contents;
-    if (pengirim) {
-      if (!riwayatPerWarga[pengirim]) riwayatPerWarga[pengirim] = [];
-      riwayatPerWarga[pengirim].push({
-        role: "user",
-        parts: [{ text: pesanWarga }]
-      });
-      if (riwayatPerWarga[pengirim].length > 6) {
-        riwayatPerWarga[pengirim].shift();
-      }
-      contents = riwayatPerWarga[pengirim];
-    } else {
-      contents = [{
-        role: "user",
-        parts: [{ text: pesanWarga }]
-      }];
+  const historiSebelumnya = riwayatChat[pengirim] || [];
+  const contents = [
+    ...historiSebelumnya,
+    {
+      role: 'user',
+      parts: [{ text: teksPesan }]
     }
+  ];
 
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelAktif)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+
+  try {
     const res = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      url,
       {
-        system_instruction: {
-          parts: [{ text: instruksiSistem }]
+        systemInstruction: {
+          parts: [{ text: systemInstruction }]
         },
+        contents,
         generationConfig: {
           temperature: 0.2
-        },
-        contents
+        }
+      },
+      {
+        headers: { 'Content-Type': 'application/json' },
+        timeout: 20000
       }
     );
 
-    const jawaban = res.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    const jawaban = res.data?.candidates?.[0]?.content?.parts
+      ?.map(p => p.text || '')
+      .join('')
+      .trim();
+
     if (!jawaban) {
-      return "Maaf ya, saya lagi sibuk dikit. Boleh ulangi pelan-pelan mau urus apa? Nanti saya teruskan ke Kantor.";
+      throw new Error('Respons Gemini kosong');
     }
 
-    if (pengirim) {
-      riwayatPerWarga[pengirim].push({
-        role: "model",
-        parts: [{ text: jawaban }]
-      });
-    }
+    simpanRiwayat(pengirim, 'user', teksPesan);
+    simpanRiwayat(pengirim, 'model', jawaban);
 
+    console.log('BALASAN AI:', jawaban);
     return jawaban;
   } catch (e) {
-    console.log("AI error:", e.response?.data || e.message);
-    return "Maaf ya, saya lagi sibuk dikit. Boleh ulangi pelan-pelan mau urus apa? Nanti saya teruskan ke Kantor.";
+    console.log('AI error:', e.response?.data || e.message);
+    return 'Maaf ya, saya lagi sibuk dikit. Boleh ulangi pelan-pelan mau urus apa? Nanti saya teruskan ke Kantor.';
   }
 }
 
