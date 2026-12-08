@@ -46,5 +46,10 @@ puluo = puluh
 sabole = sebelas
 bole = belas | dou bole tigo bole ompek bole
 cinan = suka | contoh : den suko kek inyo
+mane = mana | Contoh: mane kades / mane kadus
+lupo = lupa
+jatuo = jatuh
+uang = orang
+masuok = masuk
 
 
