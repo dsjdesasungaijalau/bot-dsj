@@ -10,7 +10,7 @@ const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_ID;
 const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
 
-// NARIK FILE - KALO 1 FILE RUSAK, YANG LAIN TETAP JALAN
+// NARIK AUTO - GAK ADA ISI menu.js DI SINI, CUMA NARIK FILE NYA
 const DAUN = {};
 for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !== 'index.js')) {
   try {
@@ -29,9 +29,8 @@ function bisaKirimGratis(no) {
 }
 
 async function kirim(no, teks) {
-  console.log("Mau kirim ke " + no + " : " + teks.substring(0, 50));
   try {
-    let hasil = await axios.post(`https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`, {
+    await axios.post(`https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`, {
       messaging_product: "whatsapp", to: no, type: "text", text: { body: teks }
     }, { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } });
     console.log("Berhasil kirim ke " + no);
@@ -41,6 +40,7 @@ async function kirim(no, teks) {
 function ambilIsi(isi) {
   if (!isi) return null;
   if (typeof isi === 'string') return isi;
+  if (typeof isi === 'function') return null;
   if (isi.jawab) return isi.jawab;
   if (isi.menu) return isi.menu;
   if (isi.teks) return isi.teks;
@@ -67,10 +67,7 @@ app.post('/webhook', async (req, res) => {
   res.sendStatus(200);
   try {
     const msg = req.body.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
-    if (!msg) {
-      console.log("Webhook masuk tapi bukan pesan");
-      return;
-    }
+    if (!msg) return;
     const pengirim = msg.from;
     console.log("PESAN MASUK dari " + pengirim + " : " + (msg.text?.body || "bukan teks"));
     lastChatWarga[pengirim] = Date.now();
@@ -96,29 +93,45 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // MENU - NARIK DARI menu.js
-    if (["halo","hai","hello","hallo","assalamualaikum","menu","mulai"].includes(kecil)) {
-      if (DAUN.menu) {
-        if (typeof DAUN.menu === 'function') return kirim(pengirim, await DAUN.menu(pesan, pengirim, { kirim, NO_BOS, NO_KANTOR }));
-        let t = ambilIsi(DAUN.menu);
-        if (t) return kirim(pengirim, t);
+    // NARIK AUTO menu.js LU - FORMAT kirimMenu
+    if (["halo","hai","hello","hallo","assalamualaikum","menu","mulai","0"].includes(kecil)) {
+      if (DAUN.menu && DAUN.menu.kirimMenu) {
+        return await DAUN.menu.kirimMenu(pengirim, kirim);
       }
-      // KALO menu.js GAGAL KETARIK, KIRIM INI BIAR GAK DIEM
-      return kirim(pengirim, "Halo! Bot hidup. Menu lagi error, tapi bot jalan. Cek menu.js ya Bos.");
+      if (DAUN.menu && typeof DAUN.menu === 'function') {
+        return kirim(pengirim, await DAUN.menu(pesan, pengirim, { kirim, NO_BOS, NO_KANTOR }));
+      }
+      let t = ambilIsi(DAUN.menu);
+      if (t) return kirim(pengirim, t);
+      return kirim(pengirim, "Halo! Bot hidup. Menu lagi error.");
     }
 
-    // FILE LAIN - dtks, pelayanan, posyandu, surat
+    // ANGKA 1-4 - NARIK AUTO DARI menu.js LU JUGA
+    if (DAUN.menu) {
+      if (kecil === "1" && DAUN.menu.kirimMenuSurat) return await DAUN.menu.kirimMenuSurat(pengirim, kirim);
+      if (kecil === "2" && DAUN.menu.kirimMenuDTKS) return await DAUN.menu.kirimMenuDTKS(pengirim, kirim);
+      if (kecil === "3" && DAUN.menu.kirimMenuPosyandu) return await DAUN.menu.kirimMenuPosyandu(pengirim, kirim);
+      if (kecil === "4" && DAUN.menu.kirimMenuPelayanan) return await DAUN.menu.kirimMenuPelayanan(pengirim, kirim);
+    }
+
+    // NARIK AUTO FILE LAIN - dtks, pelayanan, posyandu, surat
     for (let nama of Object.keys(DAUN)) {
       if (nama === 'menu') continue;
       if (kecil.includes(nama)) {
         let isi = DAUN[nama];
+        if (typeof isi === 'object') {
+          for (let fn of Object.keys(isi)) {
+            if (typeof isi[fn] === 'function') {
+              try { return await isi[fn](pengirim, kirim); } catch (e) {}
+            }
+          }
+        }
         if (typeof isi === 'function') return kirim(pengirim, await isi(pesan, pengirim, { kirim, NO_BOS, NO_KANTOR }));
         let t = ambilIsi(isi);
         if (t) return kirim(pengirim, t);
       }
     }
 
-    // KALO GAK KETEMU FILE APAPUN, JANGAN DIEM, BALES INI BIAR KETAUAN BOT HIDUP
     return kirim(pengirim, "Maaf, saya tidak menemukan menu itu. Ketik Menu untuk lihat daftar.");
 
   } catch (e) { console.log("ERROR WEBHOOK: " + e.message); }
