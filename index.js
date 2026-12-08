@@ -9,7 +9,6 @@ const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_ID;
 const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 const DAUN = {};
 for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !== 'index.js')) {
@@ -24,7 +23,6 @@ for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !=
 let lastChatWarga = {};
 let pendingMap = {};
 let ingatan = {};
-let riwayatAI = {};
 let statePelayanan = {};
 let statePosyandu = {};
 let stateSurat = {};
@@ -97,7 +95,6 @@ async function kirimGambar(no, mediaId, caption) {
 
 async function kirimMenuUtama(pengirim) {
   ingatan[pengirim] = "menu";
-  delete riwayatAI[pengirim];
   if (DAUN.menu && DAUN.menu.kirimMenu) {
     return await DAUN.menu.kirimMenu(pengirim, kirim);
   }
@@ -127,39 +124,6 @@ async function kirimMenuDTKSKeWarga(noWarga) {
 
 Ketik angka nya aja`);
   ingatan[noWarga] = "dtks_menu";
-}
-
-async function tanyaAI(pengirim, pertanyaan) {
-  if (!GEMINI_API_KEY) {
-    return "API key AI belum diatur di server. Ketik *Menu* untuk melihat layanan utama.";
-  }
-  try {
-    if (!riwayatAI[pengirim]) riwayatAI[pengirim] = [];
-    riwayatAI[pengirim].push({ role: "user", parts: [{ text: pertanyaan }] });
-    if (riwayatAI[pengirim].length > 6) riwayatAI[pengirim].shift();
-
-    const res = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        system_instruction: {
-          parts: [{
-            text: "Kamu adalah asisten virtual pelayanan desa/kelurahan yang ramah, jelas, dan ringkas. Jawab dalam bahasa Indonesia yang sopan. Jika warga ingin mengurus surat, DTKS/Desil, atau Posyandu, arahkan untuk mengetik '0' atau 'Menu' agar keluar dari mode AI dan memilih menu layanan."
-          }]
-        },
-        contents: riwayatAI[pengirim]
-      }
-    );
-
-    const jawaban = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (jawaban) {
-      riwayatAI[pengirim].push({ role: "model", parts: [{ text: jawaban }] });
-      return jawaban;
-    }
-    return "Maaf, AI sedang sibuk. Coba ulangi pertanyaan atau ketik *0* untuk kembali ke Menu.";
-  } catch (e) {
-    console.log("ERROR AI:", e.response?.data || e.message);
-    return "Maaf, layanan AI sedang gangguan. Ketik *0* untuk kembali ke Menu.";
-  }
 }
 
 function ambilIsi(isi) {
@@ -328,8 +292,11 @@ app.post('/webhook', async (req, res) => {
       return await kirimMenuUtama(pengirim);
     }
     if (ingatan[pengirim] === "mode_ai") {
-      const balasanAI = await tanyaAI(pengirim, pesan);
-      return kirim(pengirim, balasanAI);
+      if (DAUN.ai && typeof DAUN.ai.jawabAI === 'function') {
+        const balasanAI = await DAUN.ai.jawabAI(pengirim, pesan);
+        return kirim(pengirim, balasanAI);
+      }
+      return kirim(pengirim, "Modul AI belum aktif. Ketik *0* atau *Menu* untuk kembali.");
     }
 
     // === 6. STATE SUB-MENU AKTIF ===
@@ -480,7 +447,6 @@ app.post('/webhook', async (req, res) => {
       }
       if (kecil === "5") {
         ingatan[pengirim] = "mode_ai";
-        delete riwayatAI[pengirim];
         return kirim(
           pengirim,
           "🤖 *Mode Tanya AI Aktif*\nSilakan ketik pertanyaan apa saja.\n\nKetik *0* atau *Menu* untuk keluar dan kembali ke menu utama."
