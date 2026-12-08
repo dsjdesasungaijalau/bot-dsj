@@ -1,6 +1,7 @@
-// dtks.js - DIGITAL SUNGAI JALAU - MENU DTKS / DTSN LENGKAP
+// dtks.js - DIGITAL SUNGAI JALAU - MENU DTKS / DTSN LENGKAP - UDAH ANTI DOBLE
 
 let pendingDTKS = {};
+let sudahKirimDTKS = {}; // KUNCI ANTI DOBLE
 
 async function kirimMenuDTKS(pengirim, kirimPesan) {
   await kirimPesan(pengirim, `📊 MENU DTKS / DTSN
@@ -108,8 +109,21 @@ async function konfirmasiDTKS(pengirim, teks, kirimPesan, NO_BOS, NO_KANTOR) {
   if (!data) return false;
   let kecil = teks.toLowerCase().trim();
   if (kecil === "ya" || kecil === "y" || kecil === "iya" || kecil === "betul" || kecil === "benar") {
+    // === ANTI DOBLE: HAPUS PENDING DULU, SEBELUM KIRIM ===
+    // Jadi kalo WhatsApp ngirim YA 2x, YA kedua udah gak punya data lagi
+    delete pendingDTKS[pengirim];
+
+    // === ANTI DOBLE 2: Kalo laporan yang sama udah dikirim 10 detik terakhir, buang ===
+    let kunci = pengirim + "|" + data.jenis + "|" + data.teks;
+    if (sudahKirimDTKS[kunci] && Date.now() - sudahKirimDTKS[kunci] < 10000) {
+      console.log("Doble laporan DTKS, dibuang: " + kunci);
+      return true;
+    }
+    sudahKirimDTKS[kunci] = Date.now();
+    setTimeout(() => delete sudahKirimDTKS[kunci], 10000);
+
     if (NO_BOS) await kirimPesan(NO_BOS, `LAPORAN ${data.jenis} dari ${pengirim}: ${data.teks}`);
-    if (NO_KANTOR) await kirimPesan(NO_KANTOR, `LAPORAN ${data.jenis} dari ${pengirim}: ${data.teks}`);
+    if (NO_KANTOR && NO_KANTOR !== NO_BOS) await kirimPesan(NO_KANTOR, `LAPORAN ${data.jenis} dari ${pengirim}: ${data.teks}`);
     await kirimPesan(pengirim, `Terima kasih, data sudah diteruskan ke operator DTKS Sungai Jalau.
 ${data.jenis}
 Data: ${data.teks}
@@ -117,7 +131,6 @@ Data: ${data.teks}
 Operator akan cek dan mengabari kembali.
 
 Ketik 0 untuk menu lagi.`);
-    delete pendingDTKS[pengirim];
     return true;
   }
   if (kecil === "tidak" || kecil === "salah" || kecil === "bukan") {
