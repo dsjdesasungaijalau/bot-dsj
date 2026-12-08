@@ -7,8 +7,18 @@ Biaya Pelayanan: Seluruh pelayanan administrasi surat dan pengurusan data di kan
 === STRUKTUR PERANGKAT DESA ===
 Kepala Desa: Nirwan Amiruddin
 Sekretaris Desa (Sekdes): Suryadi
-Kasi Pelayanan: Patmawati
+Kasi Pelayanan: Anreanura
+Kasi Pemerintahan : Patmawati
 Operator DTKS / DTSN: Adri Saputra
+Kepala Dusun (Kadus) Ujung Padang : Kamaruddin
+Kepala Dusun (Kadus) Dusun I Balai jering : Adar Ahmadi
+kadus II balai jering : irwansyah
+kadus III balai jering : Sri Ayu Amelia
+Kadus IV balai jering : Badri
+Kadus Santul : Hendri
+Kaur Umum : Mutia Rahmatul Wirta
+Bendahara (Bukben) : Arista Arifiani
+Staf : Kikon (Riskon Saleh)
 
 === SYARAT LAYANAN SURAT ===
 1. Surat Keterangan Tidak Mampu (SKTM):
