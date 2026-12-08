@@ -28,6 +28,7 @@ let ingatan = {};
 let statePelayanan = {};
 let statePosyandu = {};
 let stateSurat = {};
+let dtksJenis = {}; // TAMBAHAN KECIL BUAT INGAT WARGA LAGI CEK DESIL / DAFTAR, BIAR KALO KETIK TIDAK BALIKNYA BENER
 
 function bisaKirimGratis(no) {
   if (!lastChatWarga[no]) return false;
@@ -170,23 +171,43 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // KALO WARGA LAGI DI DTKS - NARIK DARI dtks.js
-    if (ingatan[pengirim] === "dtks_menu" || ingatan[pengirim] === "dtks_desil" || ingatan[pengirim] === "dtks_daftar") {
+    // KALO WARGA LAGI DI DTKS - NARIK DARI dtks.js - INI DOANG YANG GUA TAMBAHIN
+    if (ingatan[pengirim] === "dtks_menu" || ingatan[pengirim] === "dtks_desil" || ingatan[pengirim] === "dtks_daftar" || ingatan[pengirim] === "dtks_konfirmasi") {
       if (ingatan[pengirim] === "dtks_menu") {
         if (kecil === "1" && DAUN.dtks && DAUN.dtks.tanyaDesil) {
           ingatan[pengirim] = "dtks_desil";
+          dtksJenis[pengirim] = "dtks_desil";
           return await DAUN.dtks.tanyaDesil(pengirim, kirim);
         }
         if (kecil === "2" && DAUN.dtks && DAUN.dtks.tanyaDaftarDTKS) {
           ingatan[pengirim] = "dtks_daftar";
+          dtksJenis[pengirim] = "dtks_daftar";
           return await DAUN.dtks.tanyaDaftarDTKS(pengirim, kirim);
         }
       }
-      if ((ingatan[pengirim] === "dtks_desil" || ingatan[pengirim] === "dtks_daftar") && /^[0-9]/.test(pesan)) {
+      // WARGA LAGI KONFIRMASI - KETIK YA / TIDAK
+      if (ingatan[pengirim] === "dtks_konfirmasi" && DAUN.dtks && DAUN.dtks.konfirmasiDTKS) {
+        let hasil = await DAUN.dtks.konfirmasiDTKS(pengirim, pesan, kirim, NO_BOS, NO_KANTOR);
+        if (hasil === true) {
+          ingatan[pengirim] = "menu";
+          delete dtksJenis[pengirim];
+          return;
+        }
+        if (hasil === "ulang") {
+          // BALIK KE INPUT SEBELUMNYA, DESIL BALIK KE DESIL, DAFTAR BALIK KE DAFTAR
+          ingatan[pengirim] = dtksJenis[pengirim] || "dtks_desil";
+          return;
+        }
+        return;
+      }
+      // WARGA BARU KIRIM NO KK + NAMA - JANGAN LANGSUNG TERUSKAN, TAMPILKAN LAGI + TANYA KONFIRMASI
+      // DULU ADA /^[0-9]/ DI SINI, UDAH GUA HAPUS BIAR "YA" / TEKS APAPUN MASUK
+      if (ingatan[pengirim] === "dtks_desil" || ingatan[pengirim] === "dtks_daftar") {
         let jenis = ingatan[pengirim] === "dtks_desil" ? "CEK DESIL" : "CEK DAFTAR DTKS";
-        ingatan[pengirim] = "menu";
         if (DAUN.dtks && DAUN.dtks.prosesDTKS) {
-          return await DAUN.dtks.prosesDTKS(pengirim, pesan, jenis, kirim, NO_BOS, NO_KANTOR);
+          await DAUN.dtks.prosesDTKS(pengirim, pesan, jenis, kirim, NO_BOS, NO_KANTOR);
+          ingatan[pengirim] = "dtks_konfirmasi";
+          return;
         }
       }
     }
