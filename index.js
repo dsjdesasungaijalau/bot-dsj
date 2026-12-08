@@ -286,6 +286,17 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
+    const isPertanyaanInfo =
+      pesan.includes('?') ||
+      /\b(siapa|apa|kapan|jam|syarat|berapa|dimana|di mana|bagaimana|gimana|info|jadwal|lokasi|alamat|biaya|kantor|kepala|sekdes|lurah|operator|buka|tutup|gratis)\b/i.test(pesan);
+
+    if (isPertanyaanInfo && !["dtks_desil", "dtks_daftar", "dtks_konfirmasi"].includes(ingatan[pengirim])) {
+      delete ingatan[pengirim];
+      delete stateSurat[pengirim];
+      delete statePosyandu[pengirim];
+      delete statePelayanan[pengirim];
+    }
+
     // === 5. STATE SUB-MENU AKTIF ===
     if (["surat_menu", "surat_sktm", "surat_domisili", "surat_usaha", "surat_lainnya"].includes(ingatan[pengirim])) {
       if (DAUN.surat && DAUN.surat.handleSurat) {
@@ -438,10 +449,6 @@ app.post('/webhook', async (req, res) => {
     if (["halo", "hai", "hello", "hallo", "assalamualaikum", "menu", "mulai", "0"].includes(kecil)) {
       return await kirimMenuUtama(pengirim);
     }
-
-    const isPertanyaanInfo =
-      pesan.includes('?') ||
-      /\b(siapa|apa|kapan|jam|syarat|berapa|dimana|di mana|bagaimana|gimana|info|jadwal|lokasi|alamat|biaya|kantor|kepala|sekdes|lurah|operator|buka|tutup|gratis)\b/i.test(pesan);
 
     if (!isPertanyaanInfo && (kecil.includes('bantuan') || kecil.includes('lapor') || kecil.includes('aduan') || kecil.includes('pengaduan'))) {
       ingatan[pengirim] = "pelayanan_menu";
