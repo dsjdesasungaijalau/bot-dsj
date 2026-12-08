@@ -10,7 +10,7 @@ const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_ID;
 const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
 
-// NARIK AUTO - GAK ADA ISI menu.js DI SINI, CUMA NARIK FILE NYA
+// NARIK AUTO - GAK ADA ISI menu.js / dtks.js / pelayanan.js / posyandu.js / surat.js DI SINI, CUMA NARIK FILE NYA
 const DAUN = {};
 for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !== 'index.js')) {
   try {
@@ -23,6 +23,12 @@ for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !=
 
 let lastChatWarga = {};
 let pending = null;
+let ingatan = {};
+// STATE KHUSUS BUAT file yang minta format state[pengirim] = { menu: ... }
+let statePelayanan = {};
+let statePosyandu = {};
+let stateSurat = {};
+
 function bisaKirimGratis(no) {
   if (!lastChatWarga[no]) return false;
   return (Date.now() - lastChatWarga[no]) < 24 * 60 * 60 * 1000;
@@ -35,6 +41,11 @@ async function kirim(no, teks) {
     }, { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } });
     console.log("Berhasil kirim ke " + no);
   } catch (e) { console.log("Gagal kirim:", e.response?.data || e.message); }
+}
+
+async function kirimMenuUtama(pengirim) {
+  ingatan[pengirim] = "menu";
+  if (DAUN.menu && DAUN.menu.kirimMenu) return await DAUN.menu.kirimMenu(pengirim, kirim);
 }
 
 function ambilIsi(isi) {
@@ -93,42 +104,130 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // NARIK AUTO menu.js LU - FORMAT kirimMenu
+    // MENU UTAMA - NARIK DARI menu.js
     if (["halo","hai","hello","hallo","assalamualaikum","menu","mulai","0"].includes(kecil)) {
+      ingatan[pengirim] = "menu";
       if (DAUN.menu && DAUN.menu.kirimMenu) {
         return await DAUN.menu.kirimMenu(pengirim, kirim);
-      }
-      if (DAUN.menu && typeof DAUN.menu === 'function') {
-        return kirim(pengirim, await DAUN.menu(pesan, pengirim, { kirim, NO_BOS, NO_KANTOR }));
       }
       let t = ambilIsi(DAUN.menu);
       if (t) return kirim(pengirim, t);
       return kirim(pengirim, "Halo! Bot hidup. Menu lagi error.");
     }
 
-    // ANGKA 1-4 - NARIK AUTO DARI menu.js LU JUGA
-    if (DAUN.menu) {
-      if (kecil === "1" && DAUN.menu.kirimMenuSurat) return await DAUN.menu.kirimMenuSurat(pengirim, kirim);
-      if (kecil === "2" && DAUN.menu.kirimMenuDTKS) return await DAUN.menu.kirimMenuDTKS(pengirim, kirim);
-      if (kecil === "3" && DAUN.menu.kirimMenuPosyandu) return await DAUN.menu.kirimMenuPosyandu(pengirim, kirim);
-      if (kecil === "4" && DAUN.menu.kirimMenuPelayanan) return await DAUN.menu.kirimMenuPelayanan(pengirim, kirim);
+    // KALO WARGA LAGI DI SURAT - NARIK DARI surat.js
+    if (ingatan[pengirim] === "surat_menu" || ingatan[pengirim] === "surat_sktm" || ingatan[pengirim] === "surat_domisili" || ingatan[pengirim] === "surat_usaha" || ingatan[pengirim] === "surat_lainnya") {
+      if (DAUN.surat && DAUN.surat.handleSurat) {
+        if (!stateSurat[pengirim]) stateSurat[pengirim] = { menu: 'surat' };
+        if (ingatan[pengirim] === "surat_menu") stateSurat[pengirim] = { menu: 'surat' };
+        if (ingatan[pengirim] === "surat_sktm") stateSurat[pengirim] = { menu: 'surat_sktm' };
+        if (ingatan[pengirim] === "surat_domisili") stateSurat[pengirim] = { menu: 'surat_domisili' };
+        if (ingatan[pengirim] === "surat_usaha") stateSurat[pengirim] = { menu: 'surat_usaha' };
+        if (ingatan[pengirim] === "surat_lainnya") stateSurat[pengirim] = { menu: 'surat_lainnya' };
+        await DAUN.surat.handleSurat(pengirim, pesan, stateSurat, kirim, NO_BOS, NO_KANTOR, kirimMenuUtama);
+        let s = stateSurat[pengirim];
+        if (s && s.menu === 'surat') ingatan[pengirim] = "surat_menu";
+        if (s && s.menu === 'surat_sktm') ingatan[pengirim] = "surat_sktm";
+        if (s && s.menu === 'surat_domisili') ingatan[pengirim] = "surat_domisili";
+        if (s && s.menu === 'surat_usaha') ingatan[pengirim] = "surat_usaha";
+        if (s && s.menu === 'surat_lainnya') ingatan[pengirim] = "surat_lainnya";
+        if (s && s.menu === 'utama') ingatan[pengirim] = "menu";
+        return;
+      }
     }
 
-    // NARIK AUTO FILE LAIN - dtks, pelayanan, posyandu, surat
-    for (let nama of Object.keys(DAUN)) {
-      if (nama === 'menu') continue;
-      if (kecil.includes(nama)) {
-        let isi = DAUN[nama];
-        if (typeof isi === 'object') {
-          for (let fn of Object.keys(isi)) {
-            if (typeof isi[fn] === 'function') {
-              try { return await isi[fn](pengirim, kirim); } catch (e) {}
-            }
-          }
+    // KALO WARGA LAGI DI POSYANDU - NARIK DARI posyandu.js
+    if (ingatan[pengirim] === "posyandu_menu" || ingatan[pengirim] === "posyandu_daftar" || ingatan[pengirim] === "posyandu_tanya") {
+      if (DAUN.posyandu && DAUN.posyandu.handlePosyandu) {
+        if (!statePosyandu[pengirim]) statePosyandu[pengirim] = { menu: 'posyandu' };
+        if (ingatan[pengirim] === "posyandu_menu") statePosyandu[pengirim] = { menu: 'posyandu' };
+        if (ingatan[pengirim] === "posyandu_daftar") statePosyandu[pengirim] = { menu: 'posyandu_daftar' };
+        if (ingatan[pengirim] === "posyandu_tanya") statePosyandu[pengirim] = { menu: 'posyandu_tanya' };
+        await DAUN.posyandu.handlePosyandu(pengirim, pesan, statePosyandu, kirim, NO_BOS, NO_KANTOR, kirimMenuUtama);
+        let s = statePosyandu[pengirim];
+        if (s && s.menu === 'posyandu') ingatan[pengirim] = "posyandu_menu";
+        if (s && s.menu === 'posyandu_daftar') ingatan[pengirim] = "posyandu_daftar";
+        if (s && s.menu === 'posyandu_tanya') ingatan[pengirim] = "posyandu_tanya";
+        if (s && s.menu === 'utama') ingatan[pengirim] = "menu";
+        return;
+      }
+    }
+
+    // KALO WARGA LAGI DI PELAYANAN - NARIK DARI pelayanan.js
+    if (ingatan[pengirim] === "pelayanan_menu" || ingatan[pengirim] === "pelayanan_lapor" || ingatan[pengirim] === "pelayanan_tanya") {
+      if (DAUN.pelayanan && DAUN.pelayanan.handlePelayanan) {
+        if (!statePelayanan[pengirim]) statePelayanan[pengirim] = { menu: 'pelayanan' };
+        if (ingatan[pengirim] === "pelayanan_menu") statePelayanan[pengirim] = { menu: 'pelayanan' };
+        if (ingatan[pengirim] === "pelayanan_lapor") statePelayanan[pengirim] = { menu: 'pelayanan_lapor' };
+        if (ingatan[pengirim] === "pelayanan_tanya") statePelayanan[pengirim] = { menu: 'pelayanan_tanya' };
+        await DAUN.pelayanan.handlePelayanan(pengirim, pesan, statePelayanan, kirim, NO_BOS, NO_KANTOR, kirimMenuUtama);
+        let s = statePelayanan[pengirim];
+        if (s && s.menu === 'pelayanan') ingatan[pengirim] = "pelayanan_menu";
+        if (s && s.menu === 'pelayanan_lapor') ingatan[pengirim] = "pelayanan_lapor";
+        if (s && s.menu === 'pelayanan_tanya') ingatan[pengirim] = "pelayanan_tanya";
+        if (s && s.menu === 'utama') ingatan[pengirim] = "menu";
+        return;
+      }
+    }
+
+    // KALO WARGA LAGI DI DTKS - NARIK DARI dtks.js
+    if (ingatan[pengirim] === "dtks_menu" || ingatan[pengirim] === "dtks_desil" || ingatan[pengirim] === "dtks_daftar") {
+      if (ingatan[pengirim] === "dtks_menu") {
+        if (kecil === "1" && DAUN.dtks && DAUN.dtks.tanyaDesil) {
+          ingatan[pengirim] = "dtks_desil";
+          return await DAUN.dtks.tanyaDesil(pengirim, kirim);
         }
-        if (typeof isi === 'function') return kirim(pengirim, await isi(pesan, pengirim, { kirim, NO_BOS, NO_KANTOR }));
-        let t = ambilIsi(isi);
-        if (t) return kirim(pengirim, t);
+        if (kecil === "2" && DAUN.dtks && DAUN.dtks.tanyaDaftarDTKS) {
+          ingatan[pengirim] = "dtks_daftar";
+          return await DAUN.dtks.tanyaDaftarDTKS(pengirim, kirim);
+        }
+      }
+      if ((ingatan[pengirim] === "dtks_desil" || ingatan[pengirim] === "dtks_daftar") && /^[0-9]/.test(pesan)) {
+        let jenis = ingatan[pengirim] === "dtks_desil" ? "CEK DESIL" : "CEK DAFTAR DTKS";
+        ingatan[pengirim] = "menu";
+        if (DAUN.dtks && DAUN.dtks.prosesDTKS) {
+          return await DAUN.dtks.prosesDTKS(pengirim, pesan, jenis, kirim, NO_BOS, NO_KANTOR);
+        }
+      }
+    }
+
+    // ANGKA 1-4 DARI MENU UTAMA
+    if (ingatan[pengirim] === "menu" || !ingatan[pengirim]) {
+      // 1 - NARIK DARI surat.js DULU, KALO GAK ADA BARU menu.js
+      if (kecil === "1" && DAUN.surat && DAUN.surat.kirimMenuSurat) {
+        ingatan[pengirim] = "surat_menu";
+        stateSurat[pengirim] = { menu: 'surat' };
+        return await DAUN.surat.kirimMenuSurat(pengirim, kirim);
+      }
+      if (kecil === "1" && DAUN.menu && DAUN.menu.kirimMenuSurat) {
+        ingatan[pengirim] = "surat_menu";
+        return await DAUN.menu.kirimMenuSurat(pengirim, kirim);
+      }
+      if (kecil === "2" && DAUN.dtks && DAUN.dtks.kirimMenuDTKS) {
+        ingatan[pengirim] = "dtks_menu";
+        return await DAUN.dtks.kirimMenuDTKS(pengirim, kirim);
+      }
+      if (kecil === "2" && DAUN.menu && DAUN.menu.kirimMenuDTKS) {
+        ingatan[pengirim] = "dtks_menu";
+        return await DAUN.menu.kirimMenuDTKS(pengirim, kirim);
+      }
+      if (kecil === "3" && DAUN.posyandu && DAUN.posyandu.kirimMenuPosyandu) {
+        ingatan[pengirim] = "posyandu_menu";
+        statePosyandu[pengirim] = { menu: 'posyandu' };
+        return await DAUN.posyandu.kirimMenuPosyandu(pengirim, kirim);
+      }
+      if (kecil === "3" && DAUN.menu && DAUN.menu.kirimMenuPosyandu) {
+        ingatan[pengirim] = "posyandu_menu";
+        return await DAUN.menu.kirimMenuPosyandu(pengirim, kirim);
+      }
+      if (kecil === "4" && DAUN.pelayanan && DAUN.pelayanan.kirimMenuPelayanan) {
+        ingatan[pengirim] = "pelayanan_menu";
+        statePelayanan[pengirim] = { menu: 'pelayanan' };
+        return await DAUN.pelayanan.kirimMenuPelayanan(pengirim, kirim);
+      }
+      if (kecil === "4" && DAUN.menu && DAUN.menu.kirimMenuPelayanan) {
+        ingatan[pengirim] = "pelayanan_menu";
+        return await DAUN.menu.kirimMenuPelayanan(pengirim, kirim);
       }
     }
 
