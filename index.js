@@ -56,6 +56,16 @@ async function kirim(no, teks) {
   } catch (e) { console.log("Gagal kirim:", e.response?.data || e.message); }
 }
 
+async function kirimGambar(no, mediaId, caption) {
+  try {
+    await axios.post(`https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`, {
+      messaging_product: "whatsapp", to: no, type: "image",
+      image: { id: mediaId, caption: caption || "" }
+    }, { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } });
+    console.log("Berhasil kirim gambar ke " + no);
+  } catch (e) { console.log("Gagal kirim gambar:", e.response?.data || e.message); }
+}
+
 async function kirimMenuUtama(pengirim) {
   ingatan[pengirim] = "menu";
   if (DAUN.menu && DAUN.menu.kirimMenu) return await DAUN.menu.kirimMenu(pengirim, kirim);
@@ -108,45 +118,99 @@ app.post('/webhook', async (req, res) => {
     const msg = req.body.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
     if (!msg) return;
     const pengirim = msg.from;
-    console.log("PESAN MASUK dari " + pengirim + " : " + (msg.text?.body || "bukan teks"));
+    console.log("PESAN MASUK dari " + pengirim + " : " + (msg.text?.body || msg.type || "bukan teks"));
     lastChatWarga[pengirim] = Date.now();
+    const isAdmin = (pengirim === NO_BOS || pengirim === NO_KANTOR);
+
+    // === BARU 1: BOS KIRIM POTO SAMBIL GESER LAPORAN -> TERUSIN POTONYA KE WARGA ===
+    if (msg.type === "image" && isAdmin && msg.context?.id && laporanMap[msg.context.id]) {
+      let noWarga = laporanMap[msg.context.id].no;
+      let jenisLaporan = laporanMap[msg.context.id].jenis;
+      let caption = msg.image.caption || "";
+      // Kalo captionnya angka doang misal "2", jadiin teks hasil juga
+      if (/^[0-9]{1,2}$/.test(caption.trim())) {
+        caption = jenisLaporan === 'DAFTAR' ? `Hasil cek DAFTAR DTKS kamu: ${caption.trim()}` : `Hasil cek desil kamu: DESIL ${caption.trim()}`;
+      } else if (!caption) {
+        caption = "Ini hasil cek dari operator ya, silahkan dilihat potonya.";
+      }
+      if (!bisaKirimGratis(noWarga)) {
+        pending = { no: noWarga, desil: caption, jenis: jenisLaporan, isGambar: true, mediaId: msg.image.id };
+        return kirim(pengirim, `STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
+      }
+      await kirimGambar(noWarga, msg.image.id, caption);
+      await kirimMenuDTKSKeWarga(noWarga);
+      delete laporanMap[msg.context.id];
+      return kirim(pengirim, `✅ Potonya udah diterusin ke ${noWarga}`);
+    }
+
+    // === BARU 1b: BOS KIRIM POTO TANPA GESER TAPI ADA CAPTION + NOMOR -> TETEP COBA TERUSIN KALO ADA PENDING ===
+    if (msg.type === "image" && isAdmin && !msg.context?.id && lastDesilWarga) {
+      // Jangan langsung terusin, suruh geser biar gak salah orang
+      return kirim(pengirim, "Bos, potonya harus sambil GESER laporan warga-nya ya, biar gak salah kirim. Coba geser lagi + kirim poto.");
+    }
+
+    // Kalo bukan teks dan bukan image yang udah dihandle di atas, stop
     if (!msg.text) return;
     let pesan = msg.text.body.trim();
     let kecil = pesan.toLowerCase();
-    const isAdmin = (pengirim === NO_BOS || pengirim === NO_KANTOR);
 
-    if (isAdmin && /^[0-9]{1,2}$/.test(pesan)) {
-      let noWarga = null;
-      let jenisLaporan = lastDesilJenis;
-      if (msg.context?.id && laporanMap[msg.context.id]) {
-        noWarga = laporanMap[msg.context.id].no;
-        jenisLaporan = laporanMap[msg.context.id].jenis;
-      } else if (lastDesilWarga) {
-        noWarga = lastDesilWarga;
+    // === BARU 2: TOMBOL KEMBALI SAKTI - DARI MANAPUN DI DTKS, BALIK KE MENU DTKS 1-6 ===
+    if ((ingatan[pengirim] === "dtks_desil" || ingatan[pengirim] === "dtks_daftar" || ingatan[pengirim] === "dtks_konfirmasi") && ["kembali","0","menu","batal","cancel"].includes(kecil)) {
+      delete dtksJenis[pengirim];
+      if (DAUN.dtks && DAUN.dtks.konfirmasiDTKS) {
+        // Bersihin pending konfirmasi biar gak nyangkut
+        try { await DAUN.dtks.konfirmasiDTKS(pengirim, "tidak", kirim, NO_BOS, NO_KANTOR); } catch(e) {}
       }
-      if (noWarga) {
+      ingatan[pengirim] = "dtks_menu";
+      return await DAUN.dtks.kirimMenuDTKS(pengirim, kirim);
+    }
+
+    // === BARU 3: GESER DOANG YANG BISA TERUSIN DESIL, KETIK BIASA GAK BISA ===
+    if (isAdmin && msg.context?.id && laporanMap[msg.context.id] && /^[0-9]{1,2}$/.test(pesan)) {
+      let noWarga = laporanMap[msg.context.id].no;
+      let jenisLaporan = laporanMap[msg.context.id].jenis;
+      if (!bisaKirimGratis(noWarga)) {
+        pending = { no: noWarga, desil: pesan, jenis: jenisLaporan };
+        return kirim(pengirim, `STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
+      }
+      const teksHasil = jenisLaporan === 'DAFTAR'
+        ? `Hasil cek DAFTAR DTKS kamu: ${pesan}`
+        : `Hasil cek desil kamu: DESIL ${pesan}`;
+      await kirim(noWarga, teksHasil);
+      await kirimMenuDTKSKeWarga(noWarga);
+      delete laporanMap[msg.context.id];
+      return kirim(pengirim, `✅ Udah diterusin ke ${noWarga}: ${teksHasil}`);
+    }
+
+    // Kalo admin kirim teks + geser tapi bukan angka (misal "DESIL 2" / "Desilnya 3"), terusin juga
+    if (isAdmin && msg.context?.id && laporanMap[msg.context.id] && pesan.length < 100) {
+      let noWarga = laporanMap[msg.context.id].no;
+      let jenisLaporan = laporanMap[msg.context.id].jenis;
+      // Jangan ganggu kalo pesannya itu perintah menu / kembali
+      if (!["kembali","menu","0","lanjut kirim","batal kirim"].includes(kecil)) {
         if (!bisaKirimGratis(noWarga)) {
           pending = { no: noWarga, desil: pesan, jenis: jenisLaporan };
           return kirim(pengirim, `STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
         }
-        const teksHasil = jenisLaporan === 'DAFTAR'
-          ? `Hasil cek DAFTAR DTKS kamu: ${pesan}`
-          : `Hasil cek desil kamu: DESIL ${pesan}`;
-        await kirim(noWarga, teksHasil);
+        await kirim(noWarga, pesan);
         await kirimMenuDTKSKeWarga(noWarga);
-        delete laporanMap[msg.context?.id];
-        return kirim(pengirim, `✅ Udah diterusin ke ${noWarga}: ${teksHasil}`);
+        delete laporanMap[msg.context.id];
+        return kirim(pengirim, `✅ Udah diterusin ke ${noWarga}: ${pesan}`);
       }
     }
 
     if (isAdmin && kecil === "lanjut kirim" && pending) {
       let p = pending; pending = null;
-      const teksHasil = p.jenis === 'DAFTAR'
-        ? `Hasil cek DAFTAR DTKS kamu: ${p.desil}`
-        : `Hasil cek desil kamu: DESIL ${p.desil}`;
-      await kirim(p.no, teksHasil);
+      if (p.isGambar) {
+        await kirimGambar(p.no, p.mediaId, p.desil);
+      } else {
+        const teksHasil = p.jenis === 'DAFTAR'
+          ? `Hasil cek DAFTAR DTKS kamu: ${p.desil}`
+          : `Hasil cek desil kamu: DESIL ${p.desil}`;
+        await kirim(p.no, teksHasil);
+      }
       await kirimMenuDTKSKeWarga(p.no);
-      return kirim(pengirim, `✅ Udah diterusin ke ${p.no}: ${teksHasil}`);
+      return kirim(pengirim, `✅ Udah diterusin ke ${p.no}`);
     }
     if (isAdmin && kecil === "batal kirim" && pending) {
       pending = null; return kirim(pengirim, "Siap Bos, dibatalin.");
@@ -284,7 +348,7 @@ app.post('/webhook', async (req, res) => {
       if (ingatan[pengirim] === "dtks_konfirmasi" && DAUN.dtks && DAUN.dtks.konfirmasiDTKS) {
         let hasil = await DAUN.dtks.konfirmasiDTKS(pengirim, pesan, kirim, NO_BOS, NO_KANTOR);
         if (hasil === true) {
-          ingatan[pengirim] = "menu";
+          ingatan[pengirim] = "dtks_menu";
           delete dtksJenis[pengirim];
           return;
         }
