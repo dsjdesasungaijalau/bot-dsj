@@ -11,6 +11,10 @@ const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_ID;
 const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
 
+const PENGETAHUAN_PATH = path.join(__dirname, 'pengetahuan.txt');
+const KAMUS_OCU_PATH = path.join(__dirname, 'kamusocu.txt');
+const NAMA_NOMOR_PATH = path.join(__dirname, 'nama_nomor.json');
+
 const DAUN = {};
 for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !== 'index.js')) {
   try {
@@ -28,15 +32,44 @@ let statePelayanan = {};
 let statePosyandu = {};
 let stateSurat = {};
 let dtksJenis = {};
+let stateTambahPengetahuan = {};
+let stateSimpanNama = {};
 
 let laporanMap = {};
 let lastDesilWarga = null;
 
+function normalisasiNomorWA(no) {
+  let bersih = (no || '').replace(/[^0-9]/g, '');
+  if (bersih.startsWith('0')) bersih = '62' + bersih.slice(1);
+  return bersih;
+}
+
+function bacaNamaNomor() {
+  try {
+    if (!fs.existsSync(NAMA_NOMOR_PATH)) return {};
+    const isi = fs.readFileSync(NAMA_NOMOR_PATH, 'utf8').trim();
+    if (!isi) return {};
+    return JSON.parse(isi);
+  } catch (e) {
+    console.log("Gagal baca nama_nomor.json:", e.message);
+    return {};
+  }
+}
+
+function simpanNamaNomor(data) {
+  fs.writeFileSync(NAMA_NOMOR_PATH, JSON.stringify(data, null, 2), 'utf8');
+}
+
+function ambilNamaWarga(no) {
+  const bersih = normalisasiNomorWA(no);
+  const data = bacaNamaNomor();
+  return data[bersih] || null;
+}
+
 function ambilKataDariKamusOcu() {
   try {
-    const kamusPath = path.join(__dirname, 'kamusocu.txt');
-    if (!fs.existsSync(kamusPath)) return [];
-    const isi = fs.readFileSync(kamusPath, 'utf8');
+    if (!fs.existsSync(KAMUS_OCU_PATH)) return [];
+    const isi = fs.readFileSync(KAMUS_OCU_PATH, 'utf8');
     const kataSet = new Set();
 
     for (let baris of isi.split(/\r?\n/)) {
@@ -121,7 +154,7 @@ async function kirim(no, teks) {
         teks.includes('KELUARGA') ||
         teks.includes('PEMBAHARUAN'))
     ) {
-      const m = teks.match(/dari\s+(\d+)/) || teks.match(/(\d{10,15})/);
+      const m = teks.match(/dari\s+(?:\S+\s+)?\((\d{10,15})\)/) || teks.match(/dari\s+(\d+)/) || teks.match(/(\d{10,15})/);
       if (m) {
         laporanMap[msgId] = { no: m[1], jenis: teks.includes('DAFTAR') ? 'DAFTAR' : 'DESIL' };
         lastDesilWarga = m[1];
@@ -224,7 +257,10 @@ app.post('/webhook', async (req, res) => {
     const msg = req.body.entry?.[0]?.changes?.[0]?.value?.messages?.[0];
     if (!msg) return;
     const pengirim = msg.from;
-    console.log("PESAN MASUK dari " + pengirim + " : " + (msg.text?.body || msg.type || "bukan teks"));
+    const namaWarga = ambilNamaWarga(pengirim);
+    const labelPengirim = namaWarga ? `${namaWarga} (${pengirim})` : pengirim;
+
+    console.log("PESAN MASUK dari " + labelPengirim + " : " + (msg.text?.body || msg.type || "bukan teks"));
     lastChatWarga[pengirim] = Date.now();
     const isAdmin = (pengirim === NO_BOS || pengirim === NO_KANTOR);
 
@@ -282,8 +318,7 @@ app.post('/webhook', async (req, res) => {
       if (parts.length < 2) {
         return kirim(pengirim, "Format salah Bos. Contoh: kirim desil 62812xxxx 2");
       }
-      let noWarga = parts[0].replace(/[^0-9]/g, "");
-      if (noWarga.startsWith("0")) noWarga = "62" + noWarga.slice(1);
+      let noWarga = normalisasiNomorWA(parts[0]);
       let desil = parseInt(parts[1], 10);
       if (!noWarga || isNaN(desil)) {
         return kirim(pengirim, "Format salah Bos. Contoh: kirim desil 62812xxxx 2");
@@ -295,6 +330,120 @@ app.post('/webhook', async (req, res) => {
       await kirim(noWarga, `Hasil cek desil kamu: DESIL ${desil}`);
       await kirimMenuDTKSKeWarga(noWarga);
       return kirim(pengirim, `✅ Udah diterusin ke ${noWarga}: DESIL ${desil}`);
+    }
+
+    // === 2B. TAMBAH PENGETAHUAN LEWAT CHAT OLEH NO_BOS ===
+    if (NO_BOS && pengirim === NO_BOS) {
+      if (stateTambahPengetahuan[pengirim]) {
+        if (["batal", "cancel", "0"].includes(kecil)) {
+          delete stateTambahPengetahuan[pengirim];
+          return kirim(pengirim, "Siap Bos, tambah pengetahuan dibatalin.");
+        }
+        const isiBaru = pesan.trim();
+        if (!isiBaru) {
+          return kirim(pengirim, "Bos, ketik isi pengetahuan yang mau ditambahin ya (atau ketik *batal*).");
+        }
+        try {
+          const tgl = new Date().toISOString().slice(0, 10);
+          fs.appendFileSync(PENGETAHUAN_PATH, `\n- [${tgl}] ${isiBaru}`, 'utf8');
+          delete stateTambahPengetahuan[pengirim];
+          return kirim(pengirim, `✅ Pengetahuan baru udah ditambahin ke pengetahuan.txt:\n${isiBaru}`);
+        } catch (err) {
+          console.log("Gagal tambah pengetahuan:", err.message);
+          return kirim(pengirim, "❌ Gagal nyimpen ke pengetahuan.txt, cek log server Bos.");
+        }
+      }
+
+      if (kecil === "tambah pengetahuan" || kecil === "tambah info") {
+        stateTambahPengetahuan[pengirim] = true;
+        return kirim(pengirim, "📝 Silahkan ketik pengetahuan/info baru yang mau ditambahin Bos.\n(Ketik *batal* kalau mau batal)");
+      }
+
+      const matchLangsung = pesan.match(/^(?:tambah\s+(?:pengetahuan|info))\s+([\s\S]+)/i);
+      if (matchLangsung && matchLangsung[1].trim()) {
+        const isiBaru = matchLangsung[1].trim();
+        try {
+          const tgl = new Date().toISOString().slice(0, 10);
+          fs.appendFileSync(PENGETAHUAN_PATH, `\n- [${tgl}] ${isiBaru}`, 'utf8');
+          return kirim(pengirim, `✅ Pengetahuan baru udah ditambahin ke pengetahuan.txt:\n${isiBaru}`);
+        } catch (err) {
+          console.log("Gagal tambah pengetahuan:", err.message);
+          return kirim(pengirim, "❌ Gagal nyimpen ke pengetahuan.txt, cek log server Bos.");
+        }
+      }
+
+      // === 2C. SIMPAN / KELOLA NAMA NOMOR WARGA (nama_nomor.json) ===
+      if (stateSimpanNama[pengirim]) {
+        if (["batal", "cancel", "0"].includes(kecil)) {
+          delete stateSimpanNama[pengirim];
+          return kirim(pengirim, "Siap Bos, simpan nama warga dibatalin.");
+        }
+        const m = pesan.trim().match(/^([+0-9\s\-]{8,20})\s+([\s\S]+)/);
+        if (!m) {
+          return kirim(pengirim, "Formatnya: <Nomor WA> <Nama Warga>\nContoh: 6281234567890 Pak Ahmad\n(Ketik *batal* kalau mau batal)");
+        }
+        const noTarget = normalisasiNomorWA(m[1]);
+        const namaBaru = m[2].trim();
+        if (!noTarget || !namaBaru) {
+          return kirim(pengirim, "Nomor atau nama belum lengkap Bos. Contoh: 6281234567890 Pak Ahmad");
+        }
+        try {
+          const data = bacaNamaNomor();
+          data[noTarget] = namaBaru;
+          simpanNamaNomor(data);
+          delete stateSimpanNama[pengirim];
+          return kirim(pengirim, `✅ Nama tersimpan di nama_nomor.json!\nNomor: ${noTarget}\nNama: *${namaBaru}*`);
+        } catch (err) {
+          console.log("Gagal simpan nama warga:", err.message);
+          return kirim(pengirim, "❌ Gagal nyimpen ke nama_nomor.json, cek log server Bos.");
+        }
+      }
+
+      if (kecil === "simpan nama" || kecil === "beri nama") {
+        stateSimpanNama[pengirim] = true;
+        return kirim(pengirim, "👤 Ketik nomor WA dan namanya Bos.\nContoh: 6281234567890 Pak Ahmad\n(Ketik *batal* kalau mau batal)");
+      }
+
+      const matchSimpanLangsung = pesan.match(/^(?:simpan|beri|set)\s+nama\s+([+0-9\s\-]{8,20})\s+([\s\S]+)/i);
+      if (matchSimpanLangsung) {
+        const noTarget = normalisasiNomorWA(matchSimpanLangsung[1]);
+        const namaBaru = matchSimpanLangsung[2].trim();
+        if (!noTarget || !namaBaru) {
+          return kirim(pengirim, "Format salah Bos. Contoh: simpan nama 6281234567890 Pak Ahmad");
+        }
+        try {
+          const data = bacaNamaNomor();
+          data[noTarget] = namaBaru;
+          simpanNamaNomor(data);
+          return kirim(pengirim, `✅ Nama tersimpan di nama_nomor.json!\nNomor: ${noTarget}\nNama: *${namaBaru}*`);
+        } catch (err) {
+          console.log("Gagal simpan nama warga:", err.message);
+          return kirim(pengirim, "❌ Gagal nyimpen ke nama_nomor.json, cek log server Bos.");
+        }
+      }
+
+      if (kecil === "daftar nama") {
+        const data = bacaNamaNomor();
+        const daftar = Object.entries(data);
+        if (daftar.length === 0) {
+          return kirim(pengirim, "Belum ada nama nomor warga yang tersimpan di nama_nomor.json Bos.");
+        }
+        const rincian = daftar.map(([no, nm], idx) => `${idx + 1}. ${no} -> *${nm}*`).join('\n');
+        return kirim(pengirim, `📒 *DAFTAR NAMA WARGA TERSIMPAN*\n\n${rincian}`);
+      }
+
+      const matchHapusNama = pesan.match(/^hapus\s+nama\s+([+0-9\s\-]{8,20})/i);
+      if (matchHapusNama) {
+        const noTarget = normalisasiNomorWA(matchHapusNama[1]);
+        const data = bacaNamaNomor();
+        if (!data[noTarget]) {
+          return kirim(pengirim, `Nomor ${noTarget} belum ada di nama_nomor.json Bos.`);
+        }
+        const namaLama = data[noTarget];
+        delete data[noTarget];
+        simpanNamaNomor(data);
+        return kirim(pengirim, `🗑️ Nama *${namaLama}* (${noTarget}) udah dihapus dari nama_nomor.json.`);
+      }
     }
 
     // === 3. TOMBOL KEMBALI DI DTKS ===
