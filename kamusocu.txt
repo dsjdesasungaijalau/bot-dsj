@@ -68,6 +68,7 @@ singkek = singkat
 godang = besar (besar sekali) | Contoh: godang tio
 kawan (kawan-kawan) = teman (teman-teman)
 jen (ijen) = jangan
+woi = hai/hello
 
 
 
