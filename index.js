@@ -1,6 +1,7 @@
 const express = require('express');
 const axios = require('axios');
 const fs = require('fs');
+const path = require('path');
 const app = express();
 app.use(express.json());
 
@@ -30,6 +31,29 @@ let dtksJenis = {};
 
 let laporanMap = {};
 let lastDesilWarga = null;
+
+function ambilKataDariKamusOcu() {
+  try {
+    const kamusPath = path.join(__dirname, 'kamusocu.txt');
+    if (!fs.existsSync(kamusPath)) return [];
+    const isi = fs.readFileSync(kamusPath, 'utf8');
+    const kataSet = new Set();
+
+    for (let baris of isi.split(/\r?\n/)) {
+      const bersih = baris.trim();
+      if (!bersih || bersih.startsWith('#') || bersih.startsWith('[')) continue;
+      const bagianKiri = bersih.split('=')[0] || '';
+      for (let alias of bagianKiri.split('/')) {
+        for (let kata of alias.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)) {
+          if (kata.length >= 2) kataSet.add(kata);
+        }
+      }
+    }
+    return Array.from(kataSet);
+  } catch (e) {
+    return [];
+  }
+}
 
 function jarakKata(a, b) {
   const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -320,16 +344,15 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    const isPertanyaanInfo =
-      pesan.includes('?') ||
-      miripKata(pesan, [
-        'siapa', 'apa', 'apo', 'siapo', 'kapan', 'kpn', 'jam', 'syarat', 'berapa', 'bara',
-        'dimana', 'dimano', 'bagaimana', 'gimana', 'cakmano', 'info', 'jadwal', 'lokasi',
-        'alamat', 'biaya', 'kantor', 'kepala', 'sekdes', 'lurah', 'operator', 'buka', 'bukak',
-        'tutup', 'gratis'
-      ]);
+    const daftarTanya = [
+      'siapa', 'apa', 'apo', 'siapo', 'kapan', 'kpn', 'jam', 'syarat', 'berapa', 'bara',
+      'dimana', 'dimano', 'bagaimana', 'gimana', 'cakmano', 'info', 'jadwal', 'lokasi',
+      'alamat', 'biaya', 'kantor', 'kepala', 'sekdes', 'lurah', 'operator', 'buka', 'bukak',
+      'tutup', 'gratis', ...ambilKataDariKamusOcu()
+    ];
 
-    // Reset state hanya saat berada di menu utama/kosong, agar alur aktif tidak terputus
+    const isPertanyaanInfo = pesan.includes('?') || miripKata(pesan, daftarTanya);
+
     if (isPertanyaanInfo && (!ingatan[pengirim] || ingatan[pengirim] === "menu")) {
       delete ingatan[pengirim];
       delete stateSurat[pengirim];
