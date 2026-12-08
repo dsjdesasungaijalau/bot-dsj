@@ -51,5 +51,6 @@ lupo = lupa
 jatuo = jatuh
 uang = orang
 masuok = masuk
+beko = nanti | Contoh : beko den lanjutkan
 
 
