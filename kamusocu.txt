@@ -1,17 +1,23 @@
 # Kamus Bahasa Ocu - Desa Sungai Jalau
-# Format bebas per baris (contoh: kata_ocu = arti_indonesia | contoh kalimat)
+# Format: kata_ocu = arti_indonesia | contoh kalimat
 
-den = saya / aku | Contoh: den nak batanyo soal suek.
-bilo = kapan | Contoh: Bilo jola
-
-buek = buek | Contoh: bilo babuek suek den
+den = saya / aku | Contoh: Den nak batanyo soal suek.
+awak = saya / kita | Contoh: Awak siap mambantu bapak/ibu.
+nak = mau / hendak | Contoh: Den nak mangurus suek domisili.
+bilo = kapan | Contoh: Bilo jadwal posyandu bukak?
+buek = buat / bikin | Contoh: Bilo babuek suek den?
 apo = apa | Contoh: Apo syarat buek SKU?
 siapo = siapa | Contoh: Siapo namo Kepala Desa kini?
-macam mano = bagaimana / gimana | Contoh: Comdo apo caro ngurus SKTM?
-bapo = berapa | Contoh: Kantor bukak jam bapo ?
+macam mano = bagaimana / gimana | Contoh: Macam mano caro ngurus SKTM?
+comdo = bagaimana / gimana | Contoh: Comdo caro mencek desil?
+bapo = berapa | Contoh: Kantor bukak jam bapo?
 dimano = dimana | Contoh: Kantornyo dimano?
 olun = belum | Contoh: Sueknyo olun siap le.
-suek = surat | Contoh: Suek Den Ala Suda?
+alah = sudah | Contoh: Berkas den alah dikumpuan.
+suda = selesai / sudah | Contoh: Suek den ala suda?
+suek = surat | Contoh: Suek den ala suda?
 taruihkan = teruskan | Contoh: Nanti awak taruihkan ka Kantor yo.
 cubo = coba | Contoh: Cubo ketik Menu untuak maliek layanan.
 kini = sekarang | Contoh: Jam bukaknyo cak mano kini?
+ka = ke | Contoh: Den nak pai ka Kantor Desa.
+untuak = untuk | Contoh: Untuak apo syarat iko?
