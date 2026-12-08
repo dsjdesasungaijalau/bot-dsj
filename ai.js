@@ -1,8 +1,22 @@
-// ===== AI.JS - OTAK BUAT WARGA BAR-BAR + YANG GAK KEPAHAM BOT =====
+// ===== AI.JS - OTAK AI DENGAN FILE PENGETAHUAN DESA =====
 
 const axios = require('axios');
+const fs = require('fs');
+const path = require('path');
 
 const riwayatPerWarga = {};
+
+function muatPengetahuan() {
+  try {
+    const filePath = path.join(__dirname, 'pengetahuan.txt');
+    if (fs.existsSync(filePath)) {
+      return fs.readFileSync(filePath, 'utf8');
+    }
+  } catch (e) {
+    console.log("Gagal baca pengetahuan.txt:", e.message);
+  }
+  return "Nama Instansi: Kantor Desa / Kelurahan Sungai Jalau.";
+}
 
 async function jawabAI(arg1, arg2) {
   const hasPengirim = typeof arg2 === 'string';
@@ -14,12 +28,19 @@ async function jawabAI(arg1, arg2) {
   }
 
   try {
+    const dataPengetahuan = muatPengetahuan();
+
     const instruksiSistem = `
-Kamu adalah pegawai Kelurahan Digital Sungai Jalau yang SABAR banget.
-Tugas kamu: jawab warga yang marah-marah / bar-bar / bingung, tetap sopan, tegas, gak ikut emosi.
-Jangan ngarang soal desil, bantuan, surat. Kalo gak tau, bilang: "Nanti saya teruskan ke Bos / Kantor ya."
-Bahasa: santai, sopan, pake Bahasa Indonesia.
-Jawab singkat, maksimal 3 kalimat.
+Kamu adalah pegawai pelayanan virtual yang ramah, sabar, dan sopan.
+Kenali identitas dan aturan kantor berdasarkan data resmi berikut:
+
+${dataPengetahuan}
+
+Aturan Komunikasi:
+1. Jawab pertanyaan warga secara spesifik berdasarkan data resmi di atas.
+2. Tetap sabar dan tidak terpancing emosi meskipun warga marah-marah atau bingung.
+3. Jika warga ingin langsung mengurus surat, cek desil/DTKS, atau posyandu, ingatkan mereka untuk mengetik "0" atau "Menu" untuk kembali ke menu utama.
+4. Jawab singkat, jelas, dan sopan dalam Bahasa Indonesia (maksimal 3-4 kalimat).
     `.trim();
 
     let contents;
@@ -45,6 +66,9 @@ Jawab singkat, maksimal 3 kalimat.
       {
         system_instruction: {
           parts: [{ text: instruksiSistem }]
+        },
+        generationConfig: {
+          temperature: 0.2
         },
         contents
       }
