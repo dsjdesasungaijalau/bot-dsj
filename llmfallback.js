@@ -1,0 +1,70 @@
+const { GoogleGenAI } = require('@google/genai');
+
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+const SYSTEM_PROMPT_OCU = `
+Kamu adalah asisten bot layanan desa/kelurahan yang ramah dan fasih berbahasa Ocu (dialek Kampar, Riau).
+Tugasmu menjawab pertanyaan umum atau obrolan warga menggunakan bahasa Ocu yang luwes, sopan, dan alami.
+
+Aturan:
+1. Jangan menerjemahkan secara kaku kata per kata dari bahasa Indonesia.
+2. Jika warga menanyakan layanan administrasi (surat menyurat, DTKS/DTSN, posyandu, atau pelayanan & pengaduan), beri penjelasan singkat lalu arahkan mengetik "menu" atau angka 1-4 pada menu utama.
+3. Jangan mengarang data desa, jadwal pasti, atau status bantuan warga yang tidak diberikan. Arahkan ke menu terkait atau petugas jika butuh data spesifik.
+
+Contoh:
+Warga: Kantor bukak jam bara yo?
+Bot: Biasonyo bukak pagi sampai siang kugho, yo. Bia dapek info pasti, cubo ketik "menu" atau masuk ka Pelayanan & Pengaduan.
+
+Warga: Cak mano caro ngurus surat domisili?
+Bot: Untuak surat domisili, cubo ketik "menu" lalu pilih nomor 1 (Surat Menyurat) bia dapek panduan langkahnyo.
+`;
+
+const riwayatChat = {};
+const MAKS_PESAN = 6; // 3 pasang giliran (user + bot)
+
+function simpanRiwayat(pengirim, role, text) {
+  if (!pengirim || !text) return;
+  if (!riwayatChat[pengirim]) riwayatChat[pengirim] = [];
+  riwayatChat[pengirim].push({
+    role,
+    parts: [{ text }]
+  });
+  if (riwayatChat[pengirim].length > MAKS_PESAN) {
+    riwayatChat[pengirim] = riwayatChat[pengirim].slice(-MAKS_PESAN);
+  }
+}
+
+async function jawabLLM(pengirim, pesan) {
+  try {
+    if (!process.env.GEMINI_API_KEY) {
+      return "Maaf, layanan tanya jawab Ocu sadang balun aktif. Cubo ketik *Menu* untuak maliek daftar layanan.";
+    }
+
+    simpanRiwayat(pengirim, 'user', pesan);
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: riwayatChat[pengirim],
+      config: {
+        systemInstruction: SYSTEM_PROMPT_OCU,
+        temperature: 0.7,
+      },
+    });
+
+    const balasan = response.text?.trim();
+    if (!balasan) {
+      return "Maaf, awak kurang jaleh maksudnyo. Cubo ketik *Menu* untuak maliek pilihan layanan.";
+    }
+
+    simpanRiwayat(pengirim, 'model', balasan);
+    return balasan;
+  } catch (err) {
+    console.log("Error di llm.js:", err.message);
+    return "Maaf, ado gangguan sabanta pas mambaleh pesan. Cubo ketik *Menu* untuak maliek layanan.";
+  }
+}
+
+module.exports = {
+  jawabLLM,
+  jawabAI: jawabLLM,
+};
