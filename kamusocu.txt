@@ -1,0 +1,13 @@
+# Kamus Bahasa Ocu - Desa Sungai Jalau
+# Format bebas per baris (contoh: kata_ocu = arti_indonesia | contoh kalimat)
+
+awak = saya / aku | Contoh: Awak nak batanyo soal surat.
+apo = apa | Contoh: Apo syarat bikin SKU?
+siapo = siapa | Contoh: Siapo namo Kepala Desa kini?
+cak mano = bagaimana / gimana | Contoh: Cak mano caro ngurus SKTM?
+bara = berapa | Contoh: Kantor bukak jam bara yo?
+dimano = dimana | Contoh: Kantornyo dimano?
+balun = belum | Contoh: Suratnyo balun siap lai.
+taruihkan = teruskan | Contoh: Nanti awak taruihkan ka Kantor yo.
+cubo = coba | Contoh: Cubo ketik Menu untuak maliek layanan.
+kini = sekarang | Contoh: Jam bukaknyo cak mano kini?
