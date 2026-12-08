@@ -6,6 +6,7 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
 const PENGETAHUAN_PATH = path.join(__dirname, 'pengetahuan.txt');
 const KAMUS_OCU_PATH = path.join(__dirname, 'kamusocu.txt');
+const NAMA_NOMOR_PATH = path.join(__dirname, 'nama_nomor.json');
 
 // Riwayat percakapan per nomor pengirim (maksimal 6 pesan terakhir)
 const riwayatChat = {};
@@ -24,6 +25,23 @@ function bacaFileTeks(filePath, label) {
   }
 }
 
+function cariNamaWarga(pengirim, namaWarga) {
+  if (namaWarga && String(namaWarga).trim()) {
+    return String(namaWarga).trim();
+  }
+  try {
+    if (!fs.existsSync(NAMA_NOMOR_PATH)) return null;
+    const isi = fs.readFileSync(NAMA_NOMOR_PATH, 'utf8').trim();
+    if (!isi) return null;
+    const data = JSON.parse(isi);
+    const bersih = String(pengirim || '').replace(/[^0-9]/g, '');
+    const alt = bersih.startsWith('0') ? '62' + bersih.slice(1) : bersih;
+    return data[bersih] || data[alt] || null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function simpanRiwayat(pengirim, role, teks) {
   if (!riwayatChat[pengirim]) {
     riwayatChat[pengirim] = [];
@@ -37,7 +55,7 @@ function simpanRiwayat(pengirim, role, teks) {
   }
 }
 
-async function jawabAI(pengirim, pesan) {
+async function jawabAI(pengirim, pesan, namaWarga = null) {
   const teksPesan = (pesan || '').trim();
   if (!teksPesan) {
     return 'Cubo ketik-an apo nan nak ditanyokan tantang layanan Kantor Desa Sungai Jalau.';
@@ -50,11 +68,15 @@ async function jawabAI(pengirim, pesan) {
 
   const pengetahuan = bacaFileTeks(PENGETAHUAN_PATH, 'pengetahuan.txt');
   const kamusOcu = bacaFileTeks(KAMUS_OCU_PATH, 'kamusocu.txt');
+  const namaTerdaftar = cariNamaWarga(pengirim, namaWarga);
   const modelAktif = (process.env.GEMINI_MODEL || GEMINI_MODEL).trim();
 
   const systemInstruction = [
     'Anda adalah asisten layanan warga resmi untuk Kantor Desa Sungai Jalau (Kampar, Riau).',
     'Jawab pertanyaan warga dengan ramah, sopan, jelas, ringkas, dan menggunakan Bahasa Ocu yang luwes serta alami (bukan terjemahan kaku kata per kata).',
+    namaTerdaftar
+      ? `Nama warga yang sedang menghubungi adalah "${namaTerdaftar}". Sapa beliau dengan nama "${namaTerdaftar}" secara wajar pada awal balasan jika sesuai konteks.`
+      : 'Jika nama warga belum tercatat, sapa dengan sopan tanpa mengarang nama.',
     'Gunakan KAMUS BAHASA OCU di bawah ini sebagai rujukan kosakata dan gaya bahasa.',
     'Gunakan HANYA informasi yang ada pada DATA PENGETAHUAN di bawah ini untuk fakta, jadwal, syarat, atau prosedur desa.',
     'Jika informasi tidak ada di DATA PENGETAHUAN atau menyangkut urusan pribadi/mendesak yang tidak tercatat, sampaikan dalam Bahasa Ocu yang sopan bahwa data tersebut belum ada di catatan dan akan diteruskan ke Bos / Kantor.',
