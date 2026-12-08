@@ -323,12 +323,14 @@ app.post('/webhook', async (req, res) => {
     const isPertanyaanInfo =
       pesan.includes('?') ||
       miripKata(pesan, [
-        'siapa', 'apa', 'kapan', 'kpn', 'jam', 'syarat', 'berapa', 'dimana',
-        'bagaimana', 'gimana', 'info', 'jadwal', 'lokasi', 'alamat', 'biaya',
-        'kantor', 'kepala', 'sekdes', 'lurah', 'operator', 'buka', 'tutup', 'gratis'
+        'siapa', 'apa', 'apo', 'siapo', 'kapan', 'kpn', 'jam', 'syarat', 'berapa', 'bara',
+        'dimana', 'dimano', 'bagaimana', 'gimana', 'cakmano', 'info', 'jadwal', 'lokasi',
+        'alamat', 'biaya', 'kantor', 'kepala', 'sekdes', 'lurah', 'operator', 'buka', 'bukak',
+        'tutup', 'gratis'
       ]);
 
-    if (isPertanyaanInfo && !["dtks_desil", "dtks_daftar", "dtks_konfirmasi"].includes(ingatan[pengirim])) {
+    // Reset state hanya saat berada di menu utama/kosong, agar alur aktif tidak terputus
+    if (isPertanyaanInfo && (!ingatan[pengirim] || ingatan[pengirim] === "menu")) {
       delete ingatan[pengirim];
       delete stateSurat[pengirim];
       delete statePosyandu[pengirim];
@@ -488,7 +490,7 @@ app.post('/webhook', async (req, res) => {
       return await kirimMenuUtama(pengirim);
     }
 
-    if (!isPertanyaanInfo && miripKata(pesan, ['bantuan', 'lapor', 'aduan', 'pengaduan'])) {
+    if (!isPertanyaanInfo && miripKata(pesan, ['bantuan', 'lapor', 'ngadu', 'aduan', 'pengaduan'])) {
       ingatan[pengirim] = "pelayanan_menu";
       statePelayanan[pengirim] = { menu: 'pelayanan' };
       return await DAUN.pelayanan.kirimMenuPelayanan(pengirim, kirim);
@@ -508,15 +510,17 @@ app.post('/webhook', async (req, res) => {
       return await DAUN.posyandu.kirimMenuPosyandu(pengirim, kirim);
     }
 
-    // === 8. FALLBACK OTOMATIS KE AI (TANPA PERLU PILIH MENU 5) ===
+    // === 8. FALLBACK OTOMATIS KE AI (BAHASA OCU) ===
     if (DAUN.ai && typeof DAUN.ai.jawabAI === 'function') {
       const balasanAI = await DAUN.ai.jawabAI(pengirim, pesan);
-      return kirim(pengirim, balasanAI);
+      if (balasanAI) {
+        return kirim(pengirim, balasanAI);
+      }
     }
 
     let t = ambilIsi(DAUN.menu);
     if (t && ["menu", "info"].includes(kecil)) return kirim(pengirim, t);
-    return kirim(pengirim, "Maaf, saya tidak menemukan menu itu. Ketik *Menu* untuk lihat daftar.");
+    return kirim(pengirim, "Maaf, awak kurang jaleh maksudnyo. Cubo ketik *Menu* untuak maliek daftar layanan.");
 
   } catch (e) {
     console.log("ERROR WEBHOOK: " + e.message);
