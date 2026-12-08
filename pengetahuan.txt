@@ -1,30 +1,30 @@
 === PROFIL KANTOR DESA / KELURAHAN ===
-Nama Instansi: Kantor Desa Sungai Jalau
-Alamat Lengkap: Desa Sungai Jalau, Kecamatan Kampar Utara, Kabupaten Kampar
-Jam Pelayanan: Senin - Kamis (08.00 - 15.00 WIB), Jumat (08.00 - 11.30 WIB). Sabtu, Minggu, dan tanggal merah libur.
-Biaya Pelayanan: Seluruh pelayanan administrasi surat dan pengurusan data di kantor desa GRATIS (tidak dipungut biaya).
+- Nama Instansi: Kantor Desa Sungai Jalau
+- Alamat Lengkap: Desa Sungai Jalau, Kecamatan Kampar Utara, Kabupaten Kampar
+- Jam Pelayanan: Senin - Kamis (08.00 - 15.00 WIB), Jumat (08.00 - 11.30 WIB). Sabtu, Minggu, dan tanggal merah libur.
+- Biaya Pelayanan: Seluruh pelayanan administrasi surat dan pengurusan data di kantor desa GRATIS (tidak dipungut biaya).
 
 === STRUKTUR PERANGKAT DESA ===
-Kepala Desa: Nirwan Amiruddin
-Sekretaris Desa (Sekdes): Suryadi
-Kasi Pelayanan: Anreanura
-Kasi Pemerintahan : Patmawati
-Operator DTKS / DTSN: Adri Saputra
-Kepala Dusun (Kadus) Ujung Padang : Kamaruddin
-Kepala Dusun (Kadus) Dusun I Balai jering : Adar Ahmadi
-kadus II balai jering : irwansyah
-kadus III balai jering : Sri Ayu Amelia
-Kadus IV balai jering : Badri
-Kadus Santul : Hendri
-Kaur Umum : Mutia Rahmatul Wirta
-Bendahara (Bukben) : Arista Arifiani
-Staf : Kikon (Riskon Saleh)
+- Kepala Desa: Nirwan Amiruddin
+- Sekretaris Desa (Sekdes): Suryadi
+- Kasi Pelayanan: Anreanura
+- Kasi Pemerintahan: Patmawati
+- Operator DTKS / DTSN: Adri Saputra
+- Kepala Dusun (Kadus) Ujung Padang: Kamaruddin
+- Kadus I Balai Jering: Adar Ahmadi
+- Kadus II Balai Jering: Irwansyah
+- Kadus III Balai Jering: Sri Ayu Amelia
+- Kadus IV Balai Jering: Badri
+- Kadus Santul: Hendri
+- Kaur Umum: Mutia Rahmatul Wirta
+- Bendahara (Bukben): Arista Arifiani
+- Staf: Kikon (Riskon Saleh)
 
 === SYARAT LAYANAN SURAT ===
 1. Surat Keterangan Tidak Mampu (SKTM):
    - Fotokopi / foto KTP dan Kartu Keluarga (KK)
    - Surat pengantar dari RT/RW setempat
-   - Keterangan keperluan pembuatan SKTM (misal: sekolah, rumah sakit, beasiswa)
+   - Keterangan keperluan pembuatan SKTM (misalnya: sekolah, rumah sakit, beasiswa)
 2. Surat Keterangan Domisili:
    - Fotokopi / foto KTP dan KK
    - Surat pengantar RT/RW (untuk pendatang wajib melampirkan surat pindah dari daerah asal)
@@ -38,10 +38,12 @@ Staf : Kikon (Riskon Saleh)
 - Warga yang ingin mengecek desil atau mengajukan bansos diarahkan untuk ketik "0" atau "Menu" lalu pilih menu DTKS / DTSN.
 
 === LAYANAN POSYANDU ===
-- Jadwal Posyandu rutin: Setiap tanggal 10 tiap bulan
+- Jadwal Posyandu rutin: Setiap tanggal 10 tiap bulan.
 - Layanan meliputi penimbangan balita, imunisasi, dan pemeriksaan ibu hamil (membawa buku KIA).
 
 === ATURAN KHUSUS AI ===
-- Gunakan HANYA data di atas untuk menjawab pertanyaan profil desa, jadwal, dan persyaratan.
+- Gunakan HANYA data di atas (serta baris tambahan terbaru di bawah) untuk menjawab pertanyaan profil desa, jadwal, dan persyaratan.
 - Jangan pernah mengarang nama pejabat, nomor rekening, angka desil warga, atau tanggal pencairan bansos.
 - Jika warga menanyakan hal yang belum tertulis di atas atau urusan pribadi/mendesak, sampaikan dengan sopan dalam Bahasa Ocu bahwa hal tersebut belum ada di catatan dan akan diteruskan ke Bos / Kantor (misalnya: "Untuak hal itu balun ado di catatan awak, nanti awak taruihkan ka Bos / Kantor yo.").
+
+=== TAMBAHAN INFO DARI ADMIN ===
