@@ -439,7 +439,9 @@ app.post('/webhook', async (req, res) => {
       return await kirimMenuUtama(pengirim);
     }
 
-    const isPertanyaanInfo = /^(siapa|apa|kapan|jam|syarat|berapa|dimana|di mana|bagaimana|gimana|info|jadwal|lokasi|alamat|biaya)\b/i.test(pesan);
+    const isPertanyaanInfo =
+      pesan.includes('?') ||
+      /\b(siapa|apa|kapan|jam|syarat|berapa|dimana|di mana|bagaimana|gimana|info|jadwal|lokasi|alamat|biaya|kantor|kepala|sekdes|lurah|operator|buka|tutup|gratis)\b/i.test(pesan);
 
     if (!isPertanyaanInfo && (kecil.includes('bantuan') || kecil.includes('lapor') || kecil.includes('aduan') || kecil.includes('pengaduan'))) {
       ingatan[pengirim] = "pelayanan_menu";
