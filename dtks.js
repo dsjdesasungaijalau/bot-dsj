@@ -1,13 +1,16 @@
-// dtks.js - DIGITAL SUNGAI JALAU
-// Cara 1: Teruskan ke kantor, Cara 2: Nanti pake Excel
+// dtks.js - DIGITAL SUNGAI JALAU - MENU DTKS / DTSN LENGKAP
 
 let pendingDTKS = {};
 
 async function kirimMenuDTKS(pengirim, kirimPesan) {
-  await kirimPesan(pengirim, `📊 MENU DTKS
+  await kirimPesan(pengirim, `📊 MENU DTKS / DTSN
 
 1. Cek Desil
-2. Cek Daftar DTKS
+2. Daftar Keluarga Baru DTSN
+3. Tambah Anggota Keluarga Baru DTSN
+4. Pindah Domisili
+5. Ajukan PKH / BPNT / PBI-JK
+6. Pembaharuan Keluarga DTSN
 0. Kembali
 
 Ketik angka nya aja`);
@@ -33,14 +36,69 @@ Contoh:
 Akan dicek apakah terdaftar DTKS atau belum.`);
 }
 
+async function tanyaDaftarKeluargaBaru(pengirim, kirimPesan) {
+  await kirimPesan(pengirim, `📝 DAFTAR KELUARGA BARU DTSN
+
+Silahkan ketik:
+No KK + Nama Kepala Keluarga + Alamat Lengkap
+Contoh:
+1234567890123456 Budi Santoso, Dusun 1 Sungai Jalau
+
+Data akan diteruskan ke operator.`);
+}
+
+async function tanyaTambahAnggota(pengirim, kirimPesan) {
+  await kirimPesan(pengirim, `👨‍👩‍👧 TAMBAH ANGGOTA KELUARGA BARU DTSN
+
+Silahkan ketik:
+No KK + Nama Anggota Baru + Hubungan (Anak/Istri/Suami)
+Contoh:
+1234567890123456 Ani Santoso, Anak
+
+Data akan diteruskan ke operator.`);
+}
+
+async function tanyaPindahDomisili(pengirim, kirimPesan) {
+  await kirimPesan(pengirim, `🏠 PINDAH DOMISILI
+
+Silahkan ketik:
+No KK + Nama Kepala Keluarga + Alamat Baru
+Contoh:
+1234567890123456 Budi Santoso, Pindah ke Dusun 2 Sungai Jalau
+
+Data akan diteruskan ke operator.`);
+}
+
+async function tanyaPKH(pengirim, kirimPesan) {
+  await kirimPesan(pengirim, `💰 AJUKAN PKH / BPNT / PBI-JK
+
+Silahkan ketik:
+No KK + Nama Kepala Keluarga + Jenis Bantuan (PKH / BPNT / PBI-JK)
+Contoh:
+1234567890123456 Budi Santoso, PKH
+
+Data akan diteruskan ke operator.`);
+}
+
+async function tanyaPembaharuan(pengirim, kirimPesan) {
+  await kirimPesan(pengirim, `🔄 PEMBAHARUAN KELUARGA DTSN
+
+Silahkan ketik:
+No KK + Nama Kepala Keluarga + Apa yang berubah
+Contoh:
+1234567890123456 Budi Santoso, Anak sudah sekolah / Pindah kerja
+
+Data akan diteruskan ke operator.`);
+}
+
 async function prosesDTKS(pengirim, teks, jenis, kirimPesan, NO_BOS, NO_KANTOR) {
-  // SIMPAN DULU, JANGAN LANGSUNG TERUSKAN - TAMPILKAN LAGI + TANYA KONFIRMASI
   pendingDTKS[pengirim] = { teks, jenis };
   await kirimPesan(pengirim, `Data yang dikirim:
 
-No KK / NIK: ${teks}
+${jenis}
+No KK / Data: ${teks}
 
-Apakah No KK dan Nama sudah benar?
+Apakah data sudah benar?
 Jika sudah benar, ketik YA untuk diteruskan ke operator DTKS Sungai Jalau.
 Jika salah, ketik TIDAK untuk ketik ulang.`);
 }
@@ -50,16 +108,13 @@ async function konfirmasiDTKS(pengirim, teks, kirimPesan, NO_BOS, NO_KANTOR) {
   if (!data) return false;
   let kecil = teks.toLowerCase().trim();
   if (kecil === "ya" || kecil === "y" || kecil === "iya" || kecil === "betul" || kecil === "benar") {
-    // BARU TERUSKAN KE KANTOR KALO UDAH KETIK YA
-    // Nanti kalo udah pake Excel, cek di sini
-    // Untuk sekarang teruskan ke kantor
     if (NO_BOS) await kirimPesan(NO_BOS, `LAPORAN ${data.jenis} dari ${pengirim}: ${data.teks}`);
     if (NO_KANTOR) await kirimPesan(NO_KANTOR, `LAPORAN ${data.jenis} dari ${pengirim}: ${data.teks}`);
-    
     await kirimPesan(pengirim, `Terima kasih, data sudah diteruskan ke operator DTKS Sungai Jalau.
-No KK / NIK: ${data.teks}
+${data.jenis}
+Data: ${data.teks}
 
-Operator akan cek di SIKS-NG dan mengabari kembali.
+Operator akan cek dan mengabari kembali.
 
 Ketik 0 untuk menu lagi.`);
     delete pendingDTKS[pengirim];
@@ -67,12 +122,14 @@ Ketik 0 untuk menu lagi.`);
   }
   if (kecil === "tidak" || kecil === "salah" || kecil === "bukan") {
     delete pendingDTKS[pengirim];
-    await kirimPesan(pengirim, `Baik, silahkan ketik ulang No KK + Nama Kepala Keluarga.
-Contoh:
-1234567890123456 Budi Santoso`);
+    await kirimPesan(pengirim, `Baik, silahkan ketik ulang datanya.`);
     return "ulang";
   }
   return false;
 }
 
-module.exports = { kirimMenuDTKS, tanyaDesil, tanyaDaftarDTKS, prosesDTKS, konfirmasiDTKS };
+module.exports = {
+  kirimMenuDTKS, tanyaDesil, tanyaDaftarDTKS,
+  tanyaDaftarKeluargaBaru, tanyaTambahAnggota, tanyaPindahDomisili, tanyaPKH, tanyaPembaharuan,
+  prosesDTKS, konfirmasiDTKS
+};
