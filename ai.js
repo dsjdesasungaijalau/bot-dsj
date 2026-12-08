@@ -3,7 +3,7 @@ const path = require('path');
 const axios = require('axios');
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+const GEMINI_MODEL = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
 const PENGETAHUAN_PATH = path.join(__dirname, 'pengetahuan.txt');
 
 // Riwayat percakapan per nomor pengirim (maksimal 6 pesan terakhir)
@@ -39,22 +39,22 @@ function simpanRiwayat(pengirim, role, teks) {
 async function jawabAI(pengirim, pesan) {
   const teksPesan = (pesan || '').trim();
   if (!teksPesan) {
-    return 'Silakan ketik pertanyaan Anda terkait layanan Kantor Desa Sungai Jalau.';
+    return 'Cubo ketik-an apo nan nak ditanyokan tantang layanan Kantor Desa Sungai Jalau.';
   }
 
   if (!GEMINI_API_KEY) {
     console.log('AI error: GEMINI_API_KEY belum diatur.');
-    return 'Maaf ya, saya lagi sibuk dikit. Boleh ulangi pelan-pelan mau urus apa? Nanti saya teruskan ke Kantor.';
+    return 'Maaf yo, awak sadang sibuk sabanta. Cubo ulangi pelan-pelan apo nan nak diuruih, nanti awak taruihkan ka Kantor.';
   }
 
   const pengetahuan = bacaPengetahuan();
   const modelAktif = (process.env.GEMINI_MODEL || GEMINI_MODEL).trim();
 
   const systemInstruction = [
-    'Anda adalah asisten layanan warga resmi untuk Kantor Desa Sungai Jalau.',
-    'Jawab pertanyaan warga secara sopan, jelas, ringkas, dan berbahasa Indonesia alami.',
-    'Gunakan HANYA informasi yang ada pada DATA PENGETAHUAN di bawah ini.',
-    'Jika pertanyaan berada di luar DATA PENGETAHUAN atau menyangkut urusan pribadi/mendesak yang tidak tercatat, jawab persis: "Untuk hal tersebut belum ada di catatan saya, nanti saya teruskan ke Bos / Kantor ya."',
+    'Anda adalah asisten layanan warga resmi untuk Kantor Desa Sungai Jalau (Kampar, Riau).',
+    'Jawab pertanyaan warga dengan ramah, sopan, jelas, ringkas, dan menggunakan Bahasa Ocu yang luwes serta alami (bukan terjemahan kaku kata per kata).',
+    'Gunakan HANYA informasi yang ada pada DATA PENGETAHUAN di bawah ini untuk fakta, jadwal, syarat, atau prosedur desa.',
+    'Jika informasi tidak ada di DATA PENGETAHUAN atau menyangkut urusan pribadi/mendesak yang tidak tercatat, sampaikan dalam Bahasa Ocu yang sopan bahwa data tersebut belum ada di catatan dan akan diteruskan ke Bos / Kantor.',
     '',
     '=== DATA PENGETAHUAN ===',
     pengetahuan || '(Data pengetahuan kosong)'
@@ -80,7 +80,7 @@ async function jawabAI(pengirim, pesan) {
         },
         contents,
         generationConfig: {
-          temperature: 0.2
+          temperature: 0.3
         }
       },
       {
@@ -105,7 +105,7 @@ async function jawabAI(pengirim, pesan) {
     return jawaban;
   } catch (e) {
     console.log('AI error:', e.response?.data || e.message);
-    return 'Maaf ya, saya lagi sibuk dikit. Boleh ulangi pelan-pelan mau urus apa? Nanti saya teruskan ke Kantor.';
+    return 'Maaf yo, awak sadang sibuk sabanta. Cubo ulangi pelan-pelan apo nan nak diuruih, nanti awak taruihkan ka Kantor.';
   }
 }
 
