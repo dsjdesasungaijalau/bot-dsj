@@ -439,21 +439,23 @@ app.post('/webhook', async (req, res) => {
       return await kirimMenuUtama(pengirim);
     }
 
-    if (kecil.includes('bantuan') || kecil.includes('lapor') || kecil.includes('aduan') || kecil.includes('pengaduan')) {
+    const isPertanyaanInfo = /^(siapa|apa|kapan|jam|syarat|berapa|dimana|di mana|bagaimana|gimana|info|jadwal|lokasi|alamat|biaya)\b/i.test(pesan);
+
+    if (!isPertanyaanInfo && (kecil.includes('bantuan') || kecil.includes('lapor') || kecil.includes('aduan') || kecil.includes('pengaduan'))) {
       ingatan[pengirim] = "pelayanan_menu";
       statePelayanan[pengirim] = { menu: 'pelayanan' };
       return await DAUN.pelayanan.kirimMenuPelayanan(pengirim, kirim);
     }
-    if (kecil.includes('surat') || kecil.includes('sktm') || kecil.includes('domisili') || kecil.includes('usaha')) {
+    if (!isPertanyaanInfo && (kecil.includes('surat') || kecil.includes('sktm') || kecil.includes('domisili') || kecil.includes('usaha'))) {
       ingatan[pengirim] = "surat_menu";
       stateSurat[pengirim] = { menu: 'surat' };
       return await DAUN.surat.kirimMenuSurat(pengirim, kirim);
     }
-    if (kecil.includes('desil') || kecil.includes('dtks') || kecil.includes('dtsn') || kecil.includes('pkh') || kecil.includes('bpnt') || kecil.includes('pbi')) {
+    if (!isPertanyaanInfo && (kecil.includes('desil') || kecil.includes('dtks') || kecil.includes('dtsn') || kecil.includes('pkh') || kecil.includes('bpnt') || kecil.includes('pbi'))) {
       ingatan[pengirim] = "dtks_menu";
       return await DAUN.dtks.kirimMenuDTKS(pengirim, kirim);
     }
-    if (kecil.includes('posyandu') || kecil.includes('bayi') || kecil.includes('balita') || kecil.includes('anak')) {
+    if (!isPertanyaanInfo && (kecil.includes('posyandu') || kecil.includes('bayi') || kecil.includes('balita') || kecil.includes('anak'))) {
       ingatan[pengirim] = "posyandu_menu";
       statePosyandu[pengirim] = { menu: 'posyandu' };
       return await DAUN.posyandu.kirimMenuPosyandu(pengirim, kirim);
