@@ -31,6 +31,40 @@ let dtksJenis = {};
 let laporanMap = {};
 let lastDesilWarga = null;
 
+function jarakKata(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const biaya = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + biaya
+      );
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+function miripKata(teks, targetList, maxBeda = 2) {
+  const kataKata = teks
+    .toLowerCase()
+    .replace(/(.)\1+/g, '$1')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+
+  return kataKata.some((kata) =>
+    targetList.some((target) => {
+      if (kata === target) return true;
+      const batas = target.length <= 4 ? 1 : maxBeda;
+      return jarakKata(kata, target) <= batas;
+    })
+  );
+}
+
 function bisaKirimGratis(no) {
   if (!lastChatWarga[no]) return false;
   return (Date.now() - lastChatWarga[no]) < 24 * 60 * 60 * 1000;
@@ -288,7 +322,11 @@ app.post('/webhook', async (req, res) => {
 
     const isPertanyaanInfo =
       pesan.includes('?') ||
-      /\b(siapa|apa|kapan|jam|syarat|berapa|dimana|di mana|bagaimana|gimana|info|jadwal|lokasi|alamat|biaya|kantor|kepala|sekdes|lurah|operator|buka|tutup|gratis)\b/i.test(pesan);
+      miripKata(pesan, [
+        'siapa', 'apa', 'kapan', 'kpn', 'jam', 'syarat', 'berapa', 'dimana',
+        'bagaimana', 'gimana', 'info', 'jadwal', 'lokasi', 'alamat', 'biaya',
+        'kantor', 'kepala', 'sekdes', 'lurah', 'operator', 'buka', 'tutup', 'gratis'
+      ]);
 
     if (isPertanyaanInfo && !["dtks_desil", "dtks_daftar", "dtks_konfirmasi"].includes(ingatan[pengirim])) {
       delete ingatan[pengirim];
@@ -450,21 +488,21 @@ app.post('/webhook', async (req, res) => {
       return await kirimMenuUtama(pengirim);
     }
 
-    if (!isPertanyaanInfo && (kecil.includes('bantuan') || kecil.includes('lapor') || kecil.includes('aduan') || kecil.includes('pengaduan'))) {
+    if (!isPertanyaanInfo && miripKata(pesan, ['bantuan', 'lapor', 'aduan', 'pengaduan'])) {
       ingatan[pengirim] = "pelayanan_menu";
       statePelayanan[pengirim] = { menu: 'pelayanan' };
       return await DAUN.pelayanan.kirimMenuPelayanan(pengirim, kirim);
     }
-    if (!isPertanyaanInfo && (kecil.includes('surat') || kecil.includes('sktm') || kecil.includes('domisili') || kecil.includes('usaha'))) {
+    if (!isPertanyaanInfo && miripKata(pesan, ['surat', 'sktm', 'domisili', 'usaha'])) {
       ingatan[pengirim] = "surat_menu";
       stateSurat[pengirim] = { menu: 'surat' };
       return await DAUN.surat.kirimMenuSurat(pengirim, kirim);
     }
-    if (!isPertanyaanInfo && (kecil.includes('desil') || kecil.includes('dtks') || kecil.includes('dtsn') || kecil.includes('pkh') || kecil.includes('bpnt') || kecil.includes('pbi'))) {
+    if (!isPertanyaanInfo && miripKata(pesan, ['desil', 'dtks', 'dtsn', 'pkh', 'bpnt', 'pbi'])) {
       ingatan[pengirim] = "dtks_menu";
       return await DAUN.dtks.kirimMenuDTKS(pengirim, kirim);
     }
-    if (!isPertanyaanInfo && (kecil.includes('posyandu') || kecil.includes('bayi') || kecil.includes('balita') || kecil.includes('anak'))) {
+    if (!isPertanyaanInfo && miripKata(pesan, ['posyandu', 'bayi', 'balita', 'anak'])) {
       ingatan[pengirim] = "posyandu_menu";
       statePosyandu[pengirim] = { menu: 'posyandu' };
       return await DAUN.posyandu.kirimMenuPosyandu(pengirim, kirim);
