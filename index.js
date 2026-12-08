@@ -9,6 +9,7 @@ const WHATSAPP_TOKEN = process.env.WHATSAPP_TOKEN;
 const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_ID;
 const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 const DAUN = {};
 for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !== 'index.js')) {
@@ -21,8 +22,9 @@ for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !=
 }
 
 let lastChatWarga = {};
-let pending = null;
+let pendingMap = {};
 let ingatan = {};
+let riwayatAI = {};
 let statePelayanan = {};
 let statePosyandu = {};
 let stateSurat = {};
@@ -30,7 +32,6 @@ let dtksJenis = {};
 
 let laporanMap = {};
 let lastDesilWarga = null;
-let lastDesilJenis = 'DESIL';
 
 function bisaKirimGratis(no) {
   if (!lastChatWarga[no]) return false;
@@ -39,36 +40,78 @@ function bisaKirimGratis(no) {
 
 async function kirim(no, teks) {
   try {
-    const res = await axios.post(`https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`, {
-      messaging_product: "whatsapp", to: no, type: "text", text: { body: teks }
-    }, { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } });
+    const res = await axios.post(
+      `https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`,
+      {
+        messaging_product: "whatsapp",
+        to: no,
+        type: "text",
+        text: { body: teks }
+      },
+      { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } }
+    );
     console.log("Berhasil kirim ke " + no);
     const msgId = res.data?.messages?.[0]?.id;
-    if (msgId && teks.includes('LAPORAN') && (teks.includes('DESIL') || teks.includes('DTKS') || teks.includes('DTSN') || teks.includes('PKH') || teks.includes('BPNT') || teks.includes('PBI') || teks.includes('DOMISILI') || teks.includes('KELUARGA') || teks.includes('PEMBAHARUAN'))) {
+    if (
+      msgId &&
+      teks.includes('LAPORAN') &&
+      (teks.includes('DESIL') ||
+        teks.includes('DTKS') ||
+        teks.includes('DTSN') ||
+        teks.includes('PKH') ||
+        teks.includes('BPNT') ||
+        teks.includes('PBI') ||
+        teks.includes('DOMISILI') ||
+        teks.includes('KELUARGA') ||
+        teks.includes('PEMBAHARUAN'))
+    ) {
       const m = teks.match(/dari\s+(\d+)/) || teks.match(/(\d{10,15})/);
       if (m) {
         laporanMap[msgId] = { no: m[1], jenis: teks.includes('DAFTAR') ? 'DAFTAR' : 'DESIL' };
         lastDesilWarga = m[1];
-        lastDesilJenis = teks.includes('DAFTAR') ? 'DAFTAR' : 'DESIL';
       }
     }
     return msgId;
-  } catch (e) { console.log("Gagal kirim:", e.response?.data || e.message); }
+  } catch (e) {
+    console.log("Gagal kirim:", e.response?.data || e.message);
+  }
 }
 
 async function kirimGambar(no, mediaId, caption) {
   try {
-    await axios.post(`https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`, {
-      messaging_product: "whatsapp", to: no, type: "image",
-      image: { id: mediaId, caption: caption || "" }
-    }, { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } });
+    await axios.post(
+      `https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`,
+      {
+        messaging_product: "whatsapp",
+        to: no,
+        type: "image",
+        image: { id: mediaId, caption: caption || "" }
+      },
+      { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } }
+    );
     console.log("Berhasil kirim gambar ke " + no);
-  } catch (e) { console.log("Gagal kirim gambar:", e.response?.data || e.message); }
+  } catch (e) {
+    console.log("Gagal kirim gambar:", e.response?.data || e.message);
+  }
 }
 
 async function kirimMenuUtama(pengirim) {
   ingatan[pengirim] = "menu";
-  if (DAUN.menu && DAUN.menu.kirimMenu) return await DAUN.menu.kirimMenu(pengirim, kirim);
+  delete riwayatAI[pengirim];
+  if (DAUN.menu && DAUN.menu.kirimMenu) {
+    return await DAUN.menu.kirimMenu(pengirim, kirim);
+  }
+  return kirim(
+    pengirim,
+    `📋 *MENU UTAMA*
+1. Surat Menyurat
+2. DTKS / DTSN
+3. Posyandu
+4. Pelayanan & Pengaduan
+5. Tanya AI
+
+Ketik angka nya aja`
+  );
 }
 
 async function kirimMenuDTKSKeWarga(noWarga) {
@@ -86,6 +129,39 @@ Ketik angka nya aja`);
   ingatan[noWarga] = "dtks_menu";
 }
 
+async function tanyaAI(pengirim, pertanyaan) {
+  if (!GEMINI_API_KEY) {
+    return "API key AI belum diatur di server. Ketik *Menu* untuk melihat layanan utama.";
+  }
+  try {
+    if (!riwayatAI[pengirim]) riwayatAI[pengirim] = [];
+    riwayatAI[pengirim].push({ role: "user", parts: [{ text: pertanyaan }] });
+    if (riwayatAI[pengirim].length > 6) riwayatAI[pengirim].shift();
+
+    const res = await axios.post(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+      {
+        system_instruction: {
+          parts: [{
+            text: "Kamu adalah asisten virtual pelayanan desa/kelurahan yang ramah, jelas, dan ringkas. Jawab dalam bahasa Indonesia yang sopan. Jika warga ingin mengurus surat, DTKS/Desil, atau Posyandu, arahkan untuk mengetik '0' atau 'Menu' agar keluar dari mode AI dan memilih menu layanan."
+          }]
+        },
+        contents: riwayatAI[pengirim]
+      }
+    );
+
+    const jawaban = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (jawaban) {
+      riwayatAI[pengirim].push({ role: "model", parts: [{ text: jawaban }] });
+      return jawaban;
+    }
+    return "Maaf, AI sedang sibuk. Coba ulangi pertanyaan atau ketik *0* untuk kembali ke Menu.";
+  } catch (e) {
+    console.log("ERROR AI:", e.response?.data || e.message);
+    return "Maaf, layanan AI sedang gangguan. Ketik *0* untuk kembali ke Menu.";
+  }
+}
+
 function ambilIsi(isi) {
   if (!isi) return null;
   if (typeof isi === 'string') return isi;
@@ -95,21 +171,30 @@ function ambilIsi(isi) {
   if (isi.teks) return isi.teks;
   if (isi.text) return isi.text;
   if (Array.isArray(isi)) {
-    for (let x of isi) { let h = ambilIsi(x); if (h) return h; }
+    for (let x of isi) {
+      let h = ambilIsi(x);
+      if (h) return h;
+    }
     return null;
   }
   if (typeof isi === 'object') {
     for (let k of Object.keys(isi)) {
       if (typeof isi[k] === 'string') return isi[k];
-      if (typeof isi[k] === 'object') { let d = ambilIsi(isi[k]); if (d) return d; }
+      if (typeof isi[k] === 'object') {
+        let d = ambilIsi(isi[k]);
+        if (d) return d;
+      }
     }
   }
   return null;
 }
 
 app.get('/webhook', (req, res) => {
-  if (req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === VERIFY_TOKEN) res.status(200).send(req.query['hub.challenge']);
-  else res.sendStatus(403);
+  if (req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === VERIFY_TOKEN) {
+    res.status(200).send(req.query['hub.challenge']);
+  } else {
+    res.sendStatus(403);
+  }
 });
 
 app.post('/webhook', async (req, res) => {
@@ -122,19 +207,20 @@ app.post('/webhook', async (req, res) => {
     lastChatWarga[pengirim] = Date.now();
     const isAdmin = (pengirim === NO_BOS || pengirim === NO_KANTOR);
 
-    // === BARU 1: BOS KIRIM POTO SAMBIL GESER LAPORAN -> TERUSIN POTONYA KE WARGA ===
+    // === 1. ADMIN KIRIM FOTO SAMBIL REPLY/GESER LAPORAN ===
     if (msg.type === "image" && isAdmin && msg.context?.id && laporanMap[msg.context.id]) {
       let noWarga = laporanMap[msg.context.id].no;
       let jenisLaporan = laporanMap[msg.context.id].jenis;
       let caption = msg.image.caption || "";
-      // Kalo captionnya angka doang misal "2", jadiin teks hasil juga
       if (/^[0-9]{1,2}$/.test(caption.trim())) {
-        caption = jenisLaporan === 'DAFTAR' ? `Hasil cek DAFTAR DTKS kamu: ${caption.trim()}` : `Hasil cek desil kamu: DESIL ${caption.trim()}`;
+        caption = jenisLaporan === 'DAFTAR'
+          ? `Hasil cek DAFTAR DTKS kamu: ${caption.trim()}`
+          : `Hasil cek desil kamu: DESIL ${caption.trim()}`;
       } else if (!caption) {
-        caption = "Ini hasil cek dari operator ya, silahkan dilihat potonya.";
+        caption = "Ini hasil cek dari operator ya, silahkan dilihat fotonya.";
       }
       if (!bisaKirimGratis(noWarga)) {
-        pending = { no: noWarga, desil: caption, jenis: jenisLaporan, isGambar: true, mediaId: msg.image.id };
+        pendingMap[pengirim] = { no: noWarga, desil: caption, jenis: jenisLaporan, isGambar: true, mediaId: msg.image.id };
         return kirim(pengirim, `STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
       }
       await kirimGambar(noWarga, msg.image.id, caption);
@@ -143,64 +229,18 @@ app.post('/webhook', async (req, res) => {
       return kirim(pengirim, `✅ Potonya udah diterusin ke ${noWarga}`);
     }
 
-    // === BARU 1b: BOS KIRIM POTO TANPA GESER TAPI ADA CAPTION + NOMOR -> TETEP COBA TERUSIN KALO ADA PENDING ===
     if (msg.type === "image" && isAdmin && !msg.context?.id && lastDesilWarga) {
-      // Jangan langsung terusin, suruh geser biar gak salah orang
       return kirim(pengirim, "Bos, potonya harus sambil GESER laporan warga-nya ya, biar gak salah kirim. Coba geser lagi + kirim poto.");
     }
 
-    // Kalo bukan teks dan bukan image yang udah dihandle di atas, stop
     if (!msg.text) return;
     let pesan = msg.text.body.trim();
     let kecil = pesan.toLowerCase();
 
-    // === BARU 2: TOMBOL KEMBALI SAKTI - DARI MANAPUN DI DTKS, BALIK KE MENU DTKS 1-6 ===
-    if ((ingatan[pengirim] === "dtks_desil" || ingatan[pengirim] === "dtks_daftar" || ingatan[pengirim] === "dtks_konfirmasi") && ["kembali","0","menu","batal","cancel"].includes(kecil)) {
-      delete dtksJenis[pengirim];
-      if (DAUN.dtks && DAUN.dtks.konfirmasiDTKS) {
-        // Bersihin pending konfirmasi biar gak nyangkut
-        try { await DAUN.dtks.konfirmasiDTKS(pengirim, "tidak", kirim, NO_BOS, NO_KANTOR); } catch(e) {}
-      }
-      ingatan[pengirim] = "dtks_menu";
-      return await DAUN.dtks.kirimMenuDTKS(pengirim, kirim);
-    }
-
-    // === BARU 3: GESER DOANG YANG BISA TERUSIN DESIL, KETIK BIASA GAK BISA ===
-    if (isAdmin && msg.context?.id && laporanMap[msg.context.id] && /^[0-9]{1,2}$/.test(pesan)) {
-      let noWarga = laporanMap[msg.context.id].no;
-      let jenisLaporan = laporanMap[msg.context.id].jenis;
-      if (!bisaKirimGratis(noWarga)) {
-        pending = { no: noWarga, desil: pesan, jenis: jenisLaporan };
-        return kirim(pengirim, `STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
-      }
-      const teksHasil = jenisLaporan === 'DAFTAR'
-        ? `Hasil cek DAFTAR DTKS kamu: ${pesan}`
-        : `Hasil cek desil kamu: DESIL ${pesan}`;
-      await kirim(noWarga, teksHasil);
-      await kirimMenuDTKSKeWarga(noWarga);
-      delete laporanMap[msg.context.id];
-      return kirim(pengirim, `✅ Udah diterusin ke ${noWarga}: ${teksHasil}`);
-    }
-
-    // Kalo admin kirim teks + geser tapi bukan angka (misal "DESIL 2" / "Desilnya 3"), terusin juga
-    if (isAdmin && msg.context?.id && laporanMap[msg.context.id] && pesan.length < 100) {
-      let noWarga = laporanMap[msg.context.id].no;
-      let jenisLaporan = laporanMap[msg.context.id].jenis;
-      // Jangan ganggu kalo pesannya itu perintah menu / kembali
-      if (!["kembali","menu","0","lanjut kirim","batal kirim"].includes(kecil)) {
-        if (!bisaKirimGratis(noWarga)) {
-          pending = { no: noWarga, desil: pesan, jenis: jenisLaporan };
-          return kirim(pengirim, `STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
-        }
-        await kirim(noWarga, pesan);
-        await kirimMenuDTKSKeWarga(noWarga);
-        delete laporanMap[msg.context.id];
-        return kirim(pengirim, `✅ Udah diterusin ke ${noWarga}: ${pesan}`);
-      }
-    }
-
-    if (isAdmin && kecil === "lanjut kirim" && pending) {
-      let p = pending; pending = null;
+    // === 2. PERINTAH ANTREAN ADMIN ===
+    if (isAdmin && kecil === "lanjut kirim" && pendingMap[pengirim]) {
+      let p = pendingMap[pengirim];
+      delete pendingMap[pengirim];
       if (p.isGambar) {
         await kirimGambar(p.no, p.mediaId, p.desil);
       } else {
@@ -212,17 +252,23 @@ app.post('/webhook', async (req, res) => {
       await kirimMenuDTKSKeWarga(p.no);
       return kirim(pengirim, `✅ Udah diterusin ke ${p.no}`);
     }
-    if (isAdmin && kecil === "batal kirim" && pending) {
-      pending = null; return kirim(pengirim, "Siap Bos, dibatalin.");
+    if (isAdmin && kecil === "batal kirim" && pendingMap[pengirim]) {
+      delete pendingMap[pengirim];
+      return kirim(pengirim, "Siap Bos, dibatalin.");
     }
     if (isAdmin && kecil.startsWith("kirim desil")) {
       let parts = pesan.replace(/kirim desil/i, "").trim().split(/\s+/);
+      if (parts.length < 2) {
+        return kirim(pengirim, "Format salah Bos. Contoh: kirim desil 62812xxxx 2");
+      }
       let noWarga = parts[0].replace(/[^0-9]/g, "");
       if (noWarga.startsWith("0")) noWarga = "62" + noWarga.slice(1);
-      let desil = parseInt(parts[1]);
-      if (!noWarga || isNaN(desil)) return kirim(pengirim, "Format salah Bos. Contoh: kirim desil 62812xxxx 2");
+      let desil = parseInt(parts[1], 10);
+      if (!noWarga || isNaN(desil)) {
+        return kirim(pengirim, "Format salah Bos. Contoh: kirim desil 62812xxxx 2");
+      }
       if (!bisaKirimGratis(noWarga)) {
-        pending = { no: noWarga, desil, jenis: 'DESIL' };
+        pendingMap[pengirim] = { no: noWarga, desil, jenis: 'DESIL' };
         return kirim(pengirim, `STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
       }
       await kirim(noWarga, `Hasil cek desil kamu: DESIL ${desil}`);
@@ -230,37 +276,64 @@ app.post('/webhook', async (req, res) => {
       return kirim(pengirim, `✅ Udah diterusin ke ${noWarga}: DESIL ${desil}`);
     }
 
-    if (["halo","hai","hello","hallo","assalamualaikum","menu","mulai","0"].includes(kecil)) {
-      ingatan[pengirim] = "menu";
-      if (DAUN.menu && DAUN.menu.kirimMenu) {
-        return await DAUN.menu.kirimMenu(pengirim, kirim);
+    // === 3. TOMBOL KEMBALI DI DTKS ===
+    if (
+      (ingatan[pengirim] === "dtks_desil" || ingatan[pengirim] === "dtks_daftar" || ingatan[pengirim] === "dtks_konfirmasi") &&
+      ["kembali", "0", "menu", "batal", "cancel"].includes(kecil)
+    ) {
+      delete dtksJenis[pengirim];
+      if (DAUN.dtks && DAUN.dtks.konfirmasiDTKS) {
+        try {
+          await DAUN.dtks.konfirmasiDTKS(pengirim, "tidak", kirim, NO_BOS, NO_KANTOR);
+        } catch (e) {}
       }
-      let t = ambilIsi(DAUN.menu);
-      if (t) return kirim(pengirim, t);
-      return kirim(pengirim, "Halo! Bot hidup. Menu lagi error.");
-    }
-
-    if (kecil.includes('bantuan') || kecil.includes('lapor') || kecil.includes('aduan') || kecil.includes('pengaduan')) {
-      ingatan[pengirim] = "pelayanan_menu";
-      statePelayanan[pengirim] = { menu: 'pelayanan' };
-      return await DAUN.pelayanan.kirimMenuPelayanan(pengirim, kirim);
-    }
-    if (kecil.includes('surat') || kecil.includes('sktm') || kecil.includes('domisili') || kecil.includes('usaha')) {
-      ingatan[pengirim] = "surat_menu";
-      stateSurat[pengirim] = { menu: 'surat' };
-      return await DAUN.surat.kirimMenuSurat(pengirim, kirim);
-    }
-    if (kecil.includes('desil') || kecil.includes('dtks') || kecil.includes('dtsn') || kecil.includes('pkh') || kecil.includes('bpnt') || kecil.includes('pbi')) {
       ingatan[pengirim] = "dtks_menu";
       return await DAUN.dtks.kirimMenuDTKS(pengirim, kirim);
     }
-    if (kecil.includes('posyandu') || kecil.includes('bayi') || kecil.includes('balita') || kecil.includes('anak')) {
-      ingatan[pengirim] = "posyandu_menu";
-      statePosyandu[pengirim] = { menu: 'posyandu' };
-      return await DAUN.posyandu.kirimMenuPosyandu(pengirim, kirim);
+
+    // === 4. ADMIN REPLY/GESER LAPORAN TEKS / DESIL ===
+    if (isAdmin && msg.context?.id && laporanMap[msg.context.id] && /^[0-9]{1,2}$/.test(pesan)) {
+      let noWarga = laporanMap[msg.context.id].no;
+      let jenisLaporan = laporanMap[msg.context.id].jenis;
+      if (!bisaKirimGratis(noWarga)) {
+        pendingMap[pengirim] = { no: noWarga, desil: pesan, jenis: jenisLaporan };
+        return kirim(pengirim, `STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
+      }
+      const teksHasil = jenisLaporan === 'DAFTAR'
+        ? `Hasil cek DAFTAR DTKS kamu: ${pesan}`
+        : `Hasil cek desil kamu: DESIL ${pesan}`;
+      await kirim(noWarga, teksHasil);
+      await kirimMenuDTKSKeWarga(noWarga);
+      delete laporanMap[msg.context.id];
+      return kirim(pengirim, `✅ Udah diterusin ke ${noWarga}: ${teksHasil}`);
     }
 
-    if (ingatan[pengirim] === "surat_menu" || ingatan[pengirim] === "surat_sktm" || ingatan[pengirim] === "surat_domisili" || ingatan[pengirim] === "surat_usaha" || ingatan[pengirim] === "surat_lainnya") {
+    if (isAdmin && msg.context?.id && laporanMap[msg.context.id] && pesan.length < 100) {
+      let noWarga = laporanMap[msg.context.id].no;
+      let jenisLaporan = laporanMap[msg.context.id].jenis;
+      if (!["kembali", "menu", "0", "lanjut kirim", "batal kirim"].includes(kecil)) {
+        if (!bisaKirimGratis(noWarga)) {
+          pendingMap[pengirim] = { no: noWarga, desil: pesan, jenis: jenisLaporan };
+          return kirim(pengirim, `STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
+        }
+        await kirim(noWarga, pesan);
+        await kirimMenuDTKSKeWarga(noWarga);
+        delete laporanMap[msg.context.id];
+        return kirim(pengirim, `✅ Udah diterusin ke ${noWarga}: ${pesan}`);
+      }
+    }
+
+    // === 5. MODE TANYA AI (HANYA AKTIF JIKA SUDAH PILIH MENU 5) ===
+    if (ingatan[pengirim] === "mode_ai" && ["0", "menu", "keluar", "selesai", "batal"].includes(kecil)) {
+      return await kirimMenuUtama(pengirim);
+    }
+    if (ingatan[pengirim] === "mode_ai") {
+      const balasanAI = await tanyaAI(pengirim, pesan);
+      return kirim(pengirim, balasanAI);
+    }
+
+    // === 6. STATE SUB-MENU AKTIF ===
+    if (["surat_menu", "surat_sktm", "surat_domisili", "surat_usaha", "surat_lainnya"].includes(ingatan[pengirim])) {
       if (DAUN.surat && DAUN.surat.handleSurat) {
         if (!stateSurat[pengirim]) stateSurat[pengirim] = { menu: 'surat' };
         if (ingatan[pengirim] === "surat_menu") stateSurat[pengirim] = { menu: 'surat' };
@@ -280,7 +353,7 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    if (ingatan[pengirim] === "posyandu_menu" || ingatan[pengirim] === "posyandu_daftar" || ingatan[pengirim] === "posyandu_tanya") {
+    if (["posyandu_menu", "posyandu_daftar", "posyandu_tanya"].includes(ingatan[pengirim])) {
       if (DAUN.posyandu && DAUN.posyandu.handlePosyandu) {
         if (!statePosyandu[pengirim]) statePosyandu[pengirim] = { menu: 'posyandu' };
         if (ingatan[pengirim] === "posyandu_menu") statePosyandu[pengirim] = { menu: 'posyandu' };
@@ -296,7 +369,7 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    if (ingatan[pengirim] === "pelayanan_menu" || ingatan[pengirim] === "pelayanan_lapor" || ingatan[pengirim] === "pelayanan_tanya") {
+    if (["pelayanan_menu", "pelayanan_lapor", "pelayanan_tanya"].includes(ingatan[pengirim])) {
       if (DAUN.pelayanan && DAUN.pelayanan.handlePelayanan) {
         if (!statePelayanan[pengirim]) statePelayanan[pengirim] = { menu: 'pelayanan' };
         if (ingatan[pengirim] === "pelayanan_menu") statePelayanan[pengirim] = { menu: 'pelayanan' };
@@ -312,7 +385,7 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    if (ingatan[pengirim] === "dtks_menu" || ingatan[pengirim] === "dtks_desil" || ingatan[pengirim] === "dtks_daftar" || ingatan[pengirim] === "dtks_konfirmasi") {
+    if (["dtks_menu", "dtks_desil", "dtks_daftar", "dtks_konfirmasi"].includes(ingatan[pengirim])) {
       if (ingatan[pengirim] === "dtks_menu") {
         if (kecil === "1" && DAUN.dtks && DAUN.dtks.tanyaDesil) {
           ingatan[pengirim] = "dtks_desil";
@@ -368,6 +441,7 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
+    // === 7. PILIHAN MENU UTAMA ===
     if (ingatan[pengirim] === "menu" || !ingatan[pengirim]) {
       if (kecil === "1" && DAUN.surat && DAUN.surat.kirimMenuSurat) {
         ingatan[pengirim] = "surat_menu";
@@ -404,11 +478,48 @@ app.post('/webhook', async (req, res) => {
         ingatan[pengirim] = "pelayanan_menu";
         return await DAUN.menu.kirimMenuPelayanan(pengirim, kirim);
       }
+      if (kecil === "5") {
+        ingatan[pengirim] = "mode_ai";
+        delete riwayatAI[pengirim];
+        return kirim(
+          pengirim,
+          "🤖 *Mode Tanya AI Aktif*\nSilakan ketik pertanyaan apa saja.\n\nKetik *0* atau *Menu* untuk keluar dan kembali ke menu utama."
+        );
+      }
     }
 
-    return kirim(pengirim, "Maaf, saya tidak menemukan menu itu. Ketik Menu untuk lihat daftar.");
+    // === 8. PERINTAH SAPAAN & KATA KUNCI LAYANAN ===
+    if (["halo", "hai", "hello", "hallo", "assalamualaikum", "menu", "mulai", "0"].includes(kecil)) {
+      return await kirimMenuUtama(pengirim);
+    }
 
-  } catch (e) { console.log("ERROR WEBHOOK: " + e.message); }
+    if (kecil.includes('bantuan') || kecil.includes('lapor') || kecil.includes('aduan') || kecil.includes('pengaduan')) {
+      ingatan[pengirim] = "pelayanan_menu";
+      statePelayanan[pengirim] = { menu: 'pelayanan' };
+      return await DAUN.pelayanan.kirimMenuPelayanan(pengirim, kirim);
+    }
+    if (kecil.includes('surat') || kecil.includes('sktm') || kecil.includes('domisili') || kecil.includes('usaha')) {
+      ingatan[pengirim] = "surat_menu";
+      stateSurat[pengirim] = { menu: 'surat' };
+      return await DAUN.surat.kirimMenuSurat(pengirim, kirim);
+    }
+    if (kecil.includes('desil') || kecil.includes('dtks') || kecil.includes('dtsn') || kecil.includes('pkh') || kecil.includes('bpnt') || kecil.includes('pbi')) {
+      ingatan[pengirim] = "dtks_menu";
+      return await DAUN.dtks.kirimMenuDTKS(pengirim, kirim);
+    }
+    if (kecil.includes('posyandu') || kecil.includes('bayi') || kecil.includes('balita') || kecil.includes('anak')) {
+      ingatan[pengirim] = "posyandu_menu";
+      statePosyandu[pengirim] = { menu: 'posyandu' };
+      return await DAUN.posyandu.kirimMenuPosyandu(pengirim, kirim);
+    }
+
+    let t = ambilIsi(DAUN.menu);
+    if (t && ["menu", "info"].includes(kecil)) return kirim(pengirim, t);
+    return kirim(pengirim, "Maaf, saya tidak menemukan menu itu. Ketik *Menu* untuk lihat daftar.");
+
+  } catch (e) {
+    console.log("ERROR WEBHOOK: " + e.message);
+  }
 });
 
 const PORT = process.env.PORT || 3000;
