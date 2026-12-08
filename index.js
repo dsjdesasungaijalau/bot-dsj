@@ -10,7 +10,6 @@ const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_ID;
 const NO_BOS = process.env.NO_BOS;
 const NO_KANTOR = process.env.NO_KANTOR;
 
-// NARIK AUTO - GAK ADA ISI menu.js / dtks.js / pelayanan.js / posyandu.js / surat.js DI SINI, CUMA NARIK FILE NYA
 const DAUN = {};
 for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !== 'index.js')) {
   try {
@@ -24,11 +23,15 @@ for (let file of fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !=
 let lastChatWarga = {};
 let pending = null;
 let ingatan = {};
-// STATE KHUSUS BUAT file yang minta format state[pengirim] = { menu: ... }
 let statePelayanan = {};
 let statePosyandu = {};
 let stateSurat = {};
-let dtksJenis = {}; // TAMBAHAN KECIL BUAT INGAT WARGA LAGI CEK DESIL / DAFTAR, BIAR KALO KETIK TIDAK BALIKNYA BENER
+let dtksJenis = {};
+
+// === BUAT GESER PESAN DESIL / DTKS ===
+let laporanMap = {};
+let lastDesilWarga = null;
+let lastDesilJenis = 'DESIL';
 
 function bisaKirimGratis(no) {
   if (!lastChatWarga[no]) return false;
@@ -37,10 +40,22 @@ function bisaKirimGratis(no) {
 
 async function kirim(no, teks) {
   try {
-    await axios.post(`https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`, {
+    const res = await axios.post(`https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`, {
       messaging_product: "whatsapp", to: no, type: "text", text: { body: teks }
     }, { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } });
     console.log("Berhasil kirim ke " + no);
+    const msgId = res.data?.messages?.[0]?.id;
+    // SIMPAN ID LAPORAN BIAR BISA DIGESER BALIK - DTKS.JS UDAH KIRIM KE 2 NOMOR, JADI DI SINI CUMA SIMPAN, GAK KIRIM DOBEL
+    if (msgId && teks.includes('LAPORAN') && (teks.includes('DESIL') || teks.includes('DTKS'))) {
+      const m = teks.match(/dari\s+(\d+)/) || teks.match(/(\d{10,15})/);
+      if (m) {
+        laporanMap[msgId] = { no: m[1], jenis: teks.includes('DAFTAR') ? 'DAFTAR' : 'DESIL' };
+        lastDesilWarga = m[1];
+        lastDesilJenis = teks.includes('DAFTAR') ? 'DAFTAR' : 'DESIL';
+        console.log("Laporan disimpan: " + msgId + " -> " + m[1] + " jenis: " + lastDesilJenis);
+      }
+    }
+    return msgId;
   } catch (e) { console.log("Gagal kirim:", e.response?.data || e.message); }
 }
 
@@ -86,23 +101,56 @@ app.post('/webhook', async (req, res) => {
     if (!msg.text) return;
     let pesan = msg.text.body.trim();
     let kecil = pesan.toLowerCase();
+    const isAdmin = (pengirim === NO_BOS || pengirim === NO_KANTOR);
 
-    if (pengirim === NO_BOS && kecil === "lanjut kirim" && pending) {
-      let p = pending; pending = null;
-      return kirim(p.no, `Hasil cek desil kamu: DESIL ${p.desil}`);
+    // === ADMIN / KANTOR GESER LAPORAN + KETIK ANGKA (misal "2") ===
+    if (isAdmin && /^[0-9]{1,2}$/.test(pesan)) {
+      let noWarga = null;
+      let jenisLaporan = lastDesilJenis;
+      if (msg.context?.id && laporanMap[msg.context.id]) {
+        noWarga = laporanMap[msg.context.id].no;
+        jenisLaporan = laporanMap[msg.context.id].jenis;
+      } else if (lastDesilWarga) {
+        noWarga = lastDesilWarga;
+      }
+      if (noWarga) {
+        if (!bisaKirimGratis(noWarga)) {
+          pending = { no: noWarga, desil: pesan, jenis: jenisLaporan };
+          return kirim(pengirim, `STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
+        }
+        const teksHasil = jenisLaporan === 'DAFTAR'
+          ? `Hasil cek DAFTAR DTKS kamu: ${pesan}`
+          : `Hasil cek desil kamu: DESIL ${pesan}`;
+        await kirim(noWarga, teksHasil);
+        delete laporanMap[msg.context?.id];
+        return kirim(pengirim, `✅ Udah diterusin ke ${noWarga}: ${teksHasil}`);
+      }
     }
-    if (pengirim === NO_BOS && kecil === "batal kirim" && pending) {
+
+    if (isAdmin && kecil === "lanjut kirim" && pending) {
+      let p = pending; pending = null;
+      const teksHasil = p.jenis === 'DAFTAR'
+        ? `Hasil cek DAFTAR DTKS kamu: ${p.desil}`
+        : `Hasil cek desil kamu: DESIL ${p.desil}`;
+      await kirim(p.no, teksHasil);
+      return kirim(pengirim, `✅ Udah diterusin ke ${p.no}: ${teksHasil}`);
+    }
+    if (isAdmin && kecil === "batal kirim" && pending) {
       pending = null; return kirim(pengirim, "Siap Bos, dibatalin.");
     }
-    if (pengirim === NO_BOS && kecil.startsWith("kirim desil")) {
+    // === KIRIM DESIL MANUAL - BISA DARI BOS & KANTOR ===
+    if (isAdmin && kecil.startsWith("kirim desil")) {
       let parts = pesan.replace(/kirim desil/i, "").trim().split(/\s+/);
       let noWarga = parts[0].replace(/[^0-9]/g, "");
       if (noWarga.startsWith("0")) noWarga = "62" + noWarga.slice(1);
       let desil = parseInt(parts[1]);
+      if (!noWarga || isNaN(desil)) return kirim(pengirim, "Format salah Bos. Contoh: kirim desil 62812xxxx 2");
       if (!bisaKirimGratis(noWarga)) {
-        pending = { no: noWarga, desil };
+        pending = { no: noWarga, desil, jenis: 'DESIL' };
         return kirim(pengirim, `STOP BOS! ${noWarga} udah lewat 24 jam. Ketik: lanjut kirim / batal kirim`);
       }
+      await kirim(noWarga, `Hasil cek desil kamu: DESIL ${desil}`);
+      return kirim(pengirim, `✅ Udah diterusin ke ${noWarga}: DESIL ${desil}`);
     }
 
     // MENU UTAMA - NARIK DARI menu.js
@@ -116,7 +164,6 @@ app.post('/webhook', async (req, res) => {
       return kirim(pengirim, "Halo! Bot hidup. Menu lagi error.");
     }
 
-    // KALO WARGA LAGI DI SURAT - NARIK DARI surat.js
     if (ingatan[pengirim] === "surat_menu" || ingatan[pengirim] === "surat_sktm" || ingatan[pengirim] === "surat_domisili" || ingatan[pengirim] === "surat_usaha" || ingatan[pengirim] === "surat_lainnya") {
       if (DAUN.surat && DAUN.surat.handleSurat) {
         if (!stateSurat[pengirim]) stateSurat[pengirim] = { menu: 'surat' };
@@ -137,7 +184,6 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // KALO WARGA LAGI DI POSYANDU - NARIK DARI posyandu.js
     if (ingatan[pengirim] === "posyandu_menu" || ingatan[pengirim] === "posyandu_daftar" || ingatan[pengirim] === "posyandu_tanya") {
       if (DAUN.posyandu && DAUN.posyandu.handlePosyandu) {
         if (!statePosyandu[pengirim]) statePosyandu[pengirim] = { menu: 'posyandu' };
@@ -154,7 +200,6 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // KALO WARGA LAGI DI PELAYANAN - NARIK DARI pelayanan.js
     if (ingatan[pengirim] === "pelayanan_menu" || ingatan[pengirim] === "pelayanan_lapor" || ingatan[pengirim] === "pelayanan_tanya") {
       if (DAUN.pelayanan && DAUN.pelayanan.handlePelayanan) {
         if (!statePelayanan[pengirim]) statePelayanan[pengirim] = { menu: 'pelayanan' };
@@ -171,7 +216,6 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // KALO WARGA LAGI DI DTKS - NARIK DARI dtks.js - INI DOANG YANG GUA TAMBAHIN
     if (ingatan[pengirim] === "dtks_menu" || ingatan[pengirim] === "dtks_desil" || ingatan[pengirim] === "dtks_daftar" || ingatan[pengirim] === "dtks_konfirmasi") {
       if (ingatan[pengirim] === "dtks_menu") {
         if (kecil === "1" && DAUN.dtks && DAUN.dtks.tanyaDesil) {
@@ -185,7 +229,6 @@ app.post('/webhook', async (req, res) => {
           return await DAUN.dtks.tanyaDaftarDTKS(pengirim, kirim);
         }
       }
-      // WARGA LAGI KONFIRMASI - KETIK YA / TIDAK
       if (ingatan[pengirim] === "dtks_konfirmasi" && DAUN.dtks && DAUN.dtks.konfirmasiDTKS) {
         let hasil = await DAUN.dtks.konfirmasiDTKS(pengirim, pesan, kirim, NO_BOS, NO_KANTOR);
         if (hasil === true) {
@@ -194,14 +237,11 @@ app.post('/webhook', async (req, res) => {
           return;
         }
         if (hasil === "ulang") {
-          // BALIK KE INPUT SEBELUMNYA, DESIL BALIK KE DESIL, DAFTAR BALIK KE DAFTAR
           ingatan[pengirim] = dtksJenis[pengirim] || "dtks_desil";
           return;
         }
         return;
       }
-      // WARGA BARU KIRIM NO KK + NAMA - JANGAN LANGSUNG TERUSKAN, TAMPILKAN LAGI + TANYA KONFIRMASI
-      // DULU ADA /^[0-9]/ DI SINI, UDAH GUA HAPUS BIAR "YA" / TEKS APAPUN MASUK
       if (ingatan[pengirim] === "dtks_desil" || ingatan[pengirim] === "dtks_daftar") {
         let jenis = ingatan[pengirim] === "dtks_desil" ? "CEK DESIL" : "CEK DAFTAR DTKS";
         if (DAUN.dtks && DAUN.dtks.prosesDTKS) {
@@ -212,9 +252,7 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
-    // ANGKA 1-4 DARI MENU UTAMA
     if (ingatan[pengirim] === "menu" || !ingatan[pengirim]) {
-      // 1 - NARIK DARI surat.js DULU, KALO GAK ADA BARU menu.js
       if (kecil === "1" && DAUN.surat && DAUN.surat.kirimMenuSurat) {
         ingatan[pengirim] = "surat_menu";
         stateSurat[pengirim] = { menu: 'surat' };
