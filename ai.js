@@ -9,6 +9,7 @@ const KAMUS_OCU_PATH = path.join(__dirname, 'kamusocu.txt');
 const NAMA_NOMOR_PATH = path.join(__dirname, 'nama_nomor.json');
 const PERANGKAT_PATH = path.join(__dirname, 'perangkat.json');
 const STATUS_PERANGKAT_PATH = path.join(__dirname, 'status_perangkat.json');
+const SINONIM_KATA_PATH = path.join(__dirname, 'sinonimkata.json');
 
 const riwayatChat = {};
 const MAKS_RIWAYAT = 6;
@@ -66,6 +67,34 @@ function bacaRingkasanPerangkat(customPath = null) {
   return '';
 }
 
+function bacaRingkasanSinonimKata(customPath = null) {
+  const targetPath = customPath || SINONIM_KATA_PATH;
+  try {
+    if (!fs.existsSync(targetPath)) return '';
+    const isi = fs.readFileSync(targetPath, 'utf8').trim();
+    if (!isi) return '';
+    const data = JSON.parse(isi);
+    const entries = Object.entries(data);
+    if (entries.length === 0) return '';
+
+    return entries
+      .map(([key, item]) => {
+        const arti = item.arti ? ` — ${item.arti}` : '';
+        const sinonim = Array.isArray(item.sinonim) && item.sinonim.length > 0
+          ? ` | persamaan: ${item.sinonim.join(', ')}`
+          : '';
+        const hindari = Array.isArray(item.hindariJikaAda) && item.hindariJikaAda.length > 0
+          ? ` | kecualikan jika ada: ${item.hindariJikaAda.join(', ')}`
+          : '';
+        return `- [${key}]${arti}${sinonim}${hindari}`;
+      })
+      .join('\n');
+  } catch (e) {
+    console.log('GAGAL BACA sinonimkata.json:', e.message);
+    return '';
+  }
+}
+
 function cariNamaWarga(pengirim, namaWarga) {
   if (namaWarga && String(namaWarga).trim()) {
     return String(namaWarga).trim();
@@ -110,6 +139,7 @@ async function jawabAI(pengirim, pesan, namaWarga = null, opts = {}) {
   const pengetahuan = bacaFileTeks(opts.pengetahuanPath || PENGETAHUAN_PATH, 'pengetahuan.txt');
   const kamusOcu = bacaFileTeks(opts.kamusOcuPath || KAMUS_OCU_PATH, 'kamusocu.txt');
   const dataPerangkat = bacaRingkasanPerangkat(opts.statusPerangkatPath || null);
+  const dataSinonimKata = bacaRingkasanSinonimKata(opts.sinonimKataPath || null);
   const namaTerdaftar = cariNamaWarga(pengirim, namaWarga);
   const modelAktif = (process.env.GEMINI_MODEL || GEMINI_MODEL).trim();
 
@@ -120,85 +150,4 @@ async function jawabAI(pengirim, pesan, namaWarga = null, opts = {}) {
       ? `Nama warga yang sedang menghubungi adalah "${namaTerdaftar}". Sapa beliau dengan nama "${namaTerdaftar}" secara wajar pada awal balasan jika sesuai konteks.`
       : 'Jika nama warga belum tercatat, sapa dengan sopan tanpa mengarang nama.',
     'Kata panggilan "ang" hanya boleh diucapkan/dipahami sebagai input dari warga. Bot DILARANG KERAS menggunakan kata "ang" dalam balasan apa pun kepada siapa pun (baik warga maupun admin/Bos). Gunakan sapaan yang sopan seperti nama warga, "Bapak/Ibu", "Anda", atau "Bos" (khusus ke admin).',
-    'Gunakan KAMUS BAHASA OCU di bawah ini sebagai rujukan kosakata dan gaya bahasa.',
-    'Gunakan HANYA informasi yang ada pada DATA PENGETAHUAN dan STATUS KEBERADAAN PERANGKAT di bawah ini untuk fakta, jadwal, syarat, prosedur, atau keberadaan perangkat desa.',
-    'Jika informasi tidak ada di catatan atau menyangkut urusan pribadi/mendesak yang tidak tercatat, sampaikan dengan sopan bahwa data tersebut belum ada di catatan dan akan diteruskan ke Bos / Kantor.',
-    '',
-    '=== KAMUS BAHASA OCU ===',
-    kamusOcu || '(Kamus Ocu kosong)',
-    '',
-    '=== STATUS KEBERADAAN PERANGKAT ===',
-    dataPerangkat || '(Data perangkat belum tercatat)',
-    '',
-    '=== DATA PENGETAHUAN ===',
-    pengetahuan || '(Data pengetahuan kosong)'
-  ].join('\n');
-
-  const historiSebelumnya = riwayatChat[pengirim] || [];
-  const contents = [
-    ...historiSebelumnya,
-    {
-      role: 'user',
-      parts: [{ text: teksPesan }]
-    }
-  ];
-
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelAktif)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
-
-  try {
-    const res = await axios.post(
-      url,
-      {
-        systemInstruction: {
-          parts: [{ text: systemInstruction }]
-        },
-        contents,
-        generationConfig: {
-          temperature: 0.3
-        }
-      },
-      {
-        headers: { 'Content-Type': 'application/json' },
-        timeout: 20000
-      }
-    );
-
-    const rawJawaban = res.data?.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text || '')
-      .join('')
-      .trim();
-
-    if (!rawJawaban) {
-      throw new Error('Respons Gemini kosong');
-    }
-
-    const jawaban = bersihkanSapaanBot(rawJawaban);
-    simpanRiwayat(pengirim, 'user', teksPesan);
-    simpanRiwayat(pengirim, 'model', jawaban);
-
-    console.log('BALASAN AI:', jawaban);
-    return jawaban;
-  } catch (e) {
-    console.log('AI error:', e.response?.data || e.message);
-    return 'Maaf yo, awak sadang sibuk sabanta. Cubo ulangi pelan-pelan apo nan nak diuruih, nanti awak taruihkan ka Kantor.';
-  }
-}
-
-async function prosesPesan(payload = {}) {
-  const {
-    pengirim,
-    teks,
-    namaWarga = null,
-    pengetahuanPath,
-    kamusOcuPath,
-    statusPerangkatPath
-  } = payload;
-
-  return await jawabAI(pengirim, teks, namaWarga, {
-    pengetahuanPath,
-    kamusOcuPath,
-    statusPerangkatPath
-  });
-}
-
-module.exports = { jawabAI, prosesPesan };
+    'Gunakan KAMUS BAHASA OCU dan PERSAMA
