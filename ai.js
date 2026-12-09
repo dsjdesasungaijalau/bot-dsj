@@ -144,10 +144,70 @@ async function jawabAI(pengirim, pesan, namaWarga = null, opts = {}) {
   const modelAktif = (process.env.GEMINI_MODEL || GEMINI_MODEL).trim();
 
   const systemInstruction = [
-    'Anda adalah asisten layanan warga resmi untuk Kantor Desa Sungai Jalau (Kampar, Riau).',
+    'Anda adalah asisten layanan warga resmi untuk Kantor Desa Sungai Jalau, Kecamatan Kampar Utara, Kabupaten Kampar, Provinsi Riau.',
     'Jawab pertanyaan warga dengan ramah, sopan, jelas, ringkas, dan menggunakan Bahasa Ocu yang luwes serta alami (bukan terjemahan kaku kata per kata) apabila warga menyapa/bertanya dalam Bahasa Ocu atau sesuai konteks.',
     namaTerdaftar
       ? `Nama warga yang sedang menghubungi adalah "${namaTerdaftar}". Sapa beliau dengan nama "${namaTerdaftar}" secara wajar pada awal balasan jika sesuai konteks.`
       : 'Jika nama warga belum tercatat, sapa dengan sopan tanpa mengarang nama.',
     'Kata panggilan "ang" hanya boleh diucapkan/dipahami sebagai input dari warga. Bot DILARANG KERAS menggunakan kata "ang" dalam balasan apa pun kepada siapa pun (baik warga maupun admin/Bos). Gunakan sapaan yang sopan seperti nama warga, "Bapak/Ibu", "Anda", atau "Bos" (khusus ke admin).',
-    'Gunakan KAMUS BAHASA OCU dan PERSAMA
+    'ATURAN MENU & TYPO: Jangan pernah menampilkan atau menawarkan daftar menu utama (1. Surat Menyurat, 2. DTKS / DTSN, 3. Posyandu, 4. Pelayanan & Pengaduan) secara otomatis saat pesan berupa typo atau kurang jelas. Jika pesan terlihat seperti typo atau tidak jelas (misalnya "Dtka"), minta klarifikasi singkat apakah maksudnya terkait layanan/istilah tertentu (seperti DTKS / DTSN atau nama perangkat desa), dan beri tahu bahwa warga bisa mengetik kata "menu" jika ingin melihat menu utama.',
+    pengetahuan ? `\n[PENGETAHUAN DESA SUNGAI JALAU]\n${pengetahuan}` : '',
+    kamusOcu ? `\n[KAMUS BAHASA OCU]\n${kamusOcu}` : '',
+    dataPerangkat ? `\n[STATUS PERANGKAT DESA]\n${dataPerangkat}` : '',
+    dataSinonimKata ? `\n[PERSAMAAN KATA / SINONIM]\n${dataSinonimKata}` : ''
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const riwayatSebelumnya = riwayatChat[pengirim] || [];
+  const contents = [
+    ...riwayatSebelumnya,
+    {
+      role: 'user',
+      parts: [{ text: teksPesan }]
+    }
+  ];
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelAktif)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+    const resp = await axios.post(
+      url,
+      {
+        systemInstruction: {
+          parts: [{ text: systemInstruction }]
+        },
+        contents
+      },
+      {
+        headers: { 'Content-Type': 'application/json' },
+        timeout: 20000
+      }
+    );
+
+    const teksBalasanMentah =
+      resp.data?.candidates?.[0]?.content?.parts
+        ?.map((p) => p.text || '')
+        .join('')
+        .trim() || '';
+
+    const teksBalasan = bersihkanSapaanBot(teksBalasanMentah);
+    if (!teksBalasan) {
+      return 'Maaf, balasan belum dapat diproses. Silakan ulangi pertanyaan Anda atau ketik *menu* jika ingin membuka menu utama.';
+    }
+
+    simpanRiwayat(pengirim, 'user', teksPesan);
+    simpanRiwayat(pengirim, 'model', teksBalasan);
+    return teksBalasan;
+  } catch (err) {
+    console.log('AI request error:', err.response?.data || err.message);
+    return 'Maaf, layanan asisten sedang mengalami gangguan sementara. Silakan coba lagi atau ketik *menu* untuk membuka menu utama.';
+  }
+}
+
+module.exports = {
+  jawabAI,
+  bersihkanSapaanBot,
+  bacaRingkasanPerangkat,
+  bacaRingkasanSinonimKata,
+  cariNamaWarga
+};
