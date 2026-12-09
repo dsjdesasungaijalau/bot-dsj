@@ -29,21 +29,118 @@
       "pak sekdes",
       "carik",
       "suryadi"
+    ],
+    "hindariJikaAda": [
+      "kadus",
+      "dusun"
     ]
   },
-  "kadus": {
-    "arti": "kepala dusun",
+  "kadus_1": {
+    "arti": "Kepala Dusun I Balai Jering",
     "sinonim": [
-      "kadus ",
-      "sekretaris desa",
-      "pak kadus",
-      "buk kadus",
+      "kadus 1",
+      "kadus i",
+      "kadus satu",
+      "dusun 1",
+      "dusun i",
+      "dusun satu",
+      "balai jering 1",
+      "asdar ahmadi",
+      "adar"
+    ],
+    "hindariJikaAda": [
+      "2", "ii", "dua",
+      "3", "iii", "tiga",
+      "4", "iv", "empat",
+      "santul",
+      "ujung padang"
+    ]
+  },
+  "kadus_2": {
+    "arti": "Kepala Dusun II Balai Jering",
+    "sinonim": [
+      "kadus 2",
+      "kadus ii",
+      "kadus dua",
+      "dusun 2",
+      "dusun ii",
+      "dusun dua",
+      "balai jering 2",
       "irwansyah"
-      "asdar ahmadi"
-      "kamaruddin"
-      "hendri"
-      "sri ayu amelia"
+    ],
+    "hindariJikaAda": [
+      "1", "i", "satu",
+      "3", "iii", "tiga",
+      "4", "iv", "empat",
+      "santul",
+      "ujung padang"
+    ]
+  },
+  "kadus_3": {
+    "arti": "Kepala Dusun III Balai Jering",
+    "sinonim": [
+      "kadus 3",
+      "kadus iii",
+      "kadus tiga",
+      "dusun 3",
+      "dusun iii",
+      "dusun tiga",
+      "balai jering 3",
+      "sri ayu amelia",
+      "sri ayu"
+    ],
+    "hindariJikaAda": [
+      "1", "i", "satu",
+      "2", "ii", "dua",
+      "4", "iv", "empat",
+      "santul",
+      "ujung padang"
+    ]
+  },
+  "kadus_4": {
+    "arti": "Kepala Dusun IV Balai Jering",
+    "sinonim": [
+      "kadus 4",
+      "kadus iv",
+      "kadus empat",
+      "dusun 4",
+      "dusun iv",
+      "dusun empat",
+      "balai jering 4",
       "badri"
+    ],
+    "hindariJikaAda": [
+      "1", "i", "satu",
+      "2", "ii", "dua",
+      "3", "iii", "tiga",
+      "santul",
+      "ujung padang"
+    ]
+  },
+  "kadus_santul": {
+    "arti": "Kepala Dusun Santul",
+    "sinonim": [
+      "kadus santul",
+      "dusun santul",
+      "santul",
+      "hendri"
+    ],
+    "hindariJikaAda": [
+      "balai jering",
+      "ujung padang"
+    ]
+  },
+  "kadus_ujung_padang": {
+    "arti": "Kepala Dusun Ujung Padang",
+    "sinonim": [
+      "kadus ujung padang",
+      "dusun ujung padang",
+      "ujung padang",
+      "kamaruddin"
+    ],
+    "hindariJikaAda": [
+      "balai jering",
+      "santul"
     ]
   },
   "operator": {
