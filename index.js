@@ -1,4 +1,4 @@
-// index.js - Bot Desa Sungai Jalau - FINAL - Manggil Semua File
+// index.js - Bot Desa Sungai Jalau - FINAL - Manggil Semua File - BAHASA PROFESIONAL
 const express = require('express');
 const axios = require('axios');
 const fs = require('fs');
@@ -14,9 +14,9 @@ const VERIFY_TOKEN = process.env.VERIFY_TOKEN || "bintangkece10";
 const WA_TOKEN = process.env.WHATSAPP_TOKEN || "";
 const PHONE_NUMBER_ID = process.env.WHATSAPP_PHONE_ID || "";
 
-// --- PANGGIL SEMUA FILE .JS - AMAN, PAKE TRY-CATCH ---
+// --- PANGGIL SEMUA FILE .JS ---
 function loadModul(nama) {
-  try { return require(`./${nama}`); } catch (e) { console.log(`Modul ${nama} gak kepanggil / format beda:`, e.message); return null; }
+  try { return require(`./${nama}`); } catch (e) { console.log(`Modul ${nama} gak kepanggil:`, e.message); return null; }
 }
 const modMenu = loadModul('menu.js');
 const modPelayanan = loadModul('pelayanan.js');
@@ -64,17 +64,29 @@ function normalNomor(no) {
 function simpanJSON(file, data) { fs.writeFileSync(file, JSON.stringify(data, null, 2)); }
 let modeTambah = {};
 
-// --- COBA PANGGIL MODUL, KALO GAK BISA, BALIKIN NULL BIAR GAK CRASH ---
+function formatRapi(data) {
+  if (Array.isArray(data)) return data.map((it, i) => {
+    if (typeof it === 'string') return `${i+1}. ${it}`;
+    return `${i+1}. ${it.nama || it.name || '-'}${it.jabatan ? ` - ${it.jabatan}` : ''}${it.no ? ` (${it.no})` : ''}`;
+  }).join('\n');
+  if (data && typeof data === 'object') {
+    return Object.entries(data).map(([k, v]) => {
+      if (typeof v === 'string') return `- ${k}: ${v}`;
+      if (v && typeof v === 'object') return `- ${k}: ${v.nama || '-'}${v.no ? ` (${v.no})` : ''}`;
+      return `- ${k}: ${v}`;
+    }).join('\n');
+  }
+  return String(data);
+}
+
 async function cobaModul(mod, textIndo, textRaw, ctx) {
   if (!mod) return null;
   try {
-    // Bentuk 1: module.exports = async function(text, ctx)
     if (typeof mod === 'function') {
       let r = await mod(textIndo, ctx);
       if (typeof r === 'string' && r.trim()) return r;
       if (r && r.text) return r.text;
     }
-    // Bentuk 2: module.exports = { handle, handleMessage, getMenu, ... }
     for (let key of ['handle', 'handleMessage', 'getMenu', 'getResponse', 'jawab', 'run', 'execute']) {
       if (typeof mod[key] === 'function') {
         let r = await mod[key](textIndo, ctx);
@@ -82,7 +94,6 @@ async function cobaModul(mod, textIndo, textRaw, ctx) {
         if (r && r.text) return r.text;
       }
     }
-    // Bentuk 3: module.exports = { menu: "teks", ... } -> string langsung
     if (typeof mod === 'string' && mod.trim()) return mod;
     if (mod.menu && typeof mod.menu === 'string') return mod.menu;
     if (mod.text && typeof mod.text === 'string') return mod.text;
@@ -98,10 +109,23 @@ async function kirimWA(ke, teks) {
   } catch (e) { console.log('Gagal kirim:', e.response?.data || e.message); }
 }
 
+// --- CUMA INI YANG DIUBAH, BIAR GAK LEBAY ---
 async function tanyaGemini(pesan, nama) {
   try {
     const res = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`, {
-      contents: [{ parts: [{ text: `Kamu adalah Bot Desa Sungai Jalau, bahasa Ocu Kampar, sopan, singkat. Profil Desa: ${JSON.stringify(profilDesa).slice(0,1000)}. Pengetahuan: ${pengetahuan.slice(0,2000)}. Nama lawan bicara: ${nama}. Pesan: ${pesan}` }] }]
+      contents: [{ parts: [{ text: `Kamu adalah Admin Bot WhatsApp Desa Sungai Jalau, Kampar, Riau. Tugas kamu menjawab pertanyaan warga tentang layanan desa: surat, pelayanan, DTKS, Posyandu, profil desa, perangkat desa.
+
+ATURAN WAJIB:
+1. Pakai Bahasa Indonesia baku yang sopan, jelas, singkat, profesional seperti staf kantor desa. JANGAN pakai bahasa gaul, JANGAN lebay, JANGAN berlebihan.
+2. DILARANG pakai kata Ocu seperti awak, cubo, mane, ancak, dan kata Ocu lainnya. Hanya boleh sapaan "Halo" saja.
+3. Jawaban maksimal 4 baris, langsung ke intinya, jangan basa-basi, jangan pantun, jangan emoji berlebihan. Maksimal 1 emoji.
+4. Kalau tidak tahu, bilang: "Maaf, untuk itu silakan hubungi kantor desa." Jangan mengarang.
+5. Jangan ulangi nama lawan bicara berkali-kali.
+
+Profil Desa: ${JSON.stringify(profilDesa).slice(0,1000)}
+Pengetahuan: ${pengetahuan.slice(0,2000)}
+Nama lawan bicara: ${nama}
+Pesan warga: ${pesan}` }] }]
     });
     return res.data.candidates?.[0]?.content?.parts?.[0]?.text || null;
   } catch (e) { console.log('Gemini error:', e.message); return null; }
@@ -127,7 +151,7 @@ app.post('/webhook', async (req, res) => {
     const kirim = (t) => kirimWA(msg.from, t);
     const ctx = { from: msg.from, pengirim, nama: namaPenyapa, sapaan, perangkat, profilDesa, pengetahuan, kirim };
 
-    // === 3 TAMBAH OTAK - CUMA NO_BOS - TETEP JALAN ===
+    // === 3 TAMBAH OTAK - CUMA NO_BOS ===
     if (isBos && text.startsWith('tambah nama ')) {
       let sisa = textRaw.slice('tambah nama '.length).trim();
       let parts = sisa.split(/\s+/);
@@ -159,56 +183,38 @@ app.post('/webhook', async (req, res) => {
     }
     if (!isBos && (text === 'tambah panggilan' || text === 'tambah bahasa ocu' || text.startsWith('tambah nama '))) { await kirim(`Maaf, fitur ini cuma untuk Admin.`); return; }
 
-    // Terjemah Ocu + Sinonim
     let textIndo = text;
     Object.keys(kamus).sort((a,b)=>b.length-a.length).forEach(k => { textIndo = textIndo.split(k).join(kamus[k]); });
     Object.keys(sinonim).sort((a,b)=>b.length-a.length).forEach(k => { textIndo = textIndo.split(k.toLowerCase()).join(String(sinonim[k]).toLowerCase()); });
 
-    // === ROUTER - MANGGIL SEMUA FILE ===
     let jawab = null;
-
-    // 1. menu.js - kalo ketik menu / halo / hai
     if (textIndo.includes('menu') || textIndo.includes('halo') || textIndo.includes('hai')) {
       jawab = await cobaModul(modMenu, textIndo, textRaw, ctx);
-      if (!jawab) jawab = `${sapaan}, ada yang bisa awak bantu?\n\nKetik:\n1. Menu\n2. Surat\n3. Pelayanan\n4. DTKS\n5. Posyandu\n6. Profil Desa\n7. Perangkat`;
+      if (!jawab) jawab = `${sapaan}, ada yang bisa saya bantu?\n\nSilakan ketik:\n1. Menu\n2. Surat\n3. Pelayanan\n4. DTKS\n5. Posyandu\n6. Profil Desa\n7. Perangkat`;
     }
-    // 2. surat.js
-    else if (textIndo.includes('surat') || textIndo.includes('surat keterangan') || textIndo.includes('sku') || textIndo.includes('skck') || textIndo.includes('domisili')) {
+    else if (textIndo.includes('surat') || textIndo.includes('sku') || textIndo.includes('skck') || textIndo.includes('domisili')) {
       jawab = await cobaModul(modSurat, textIndo, textRaw, ctx);
     }
-    // 3. pelayanan.js
     else if (textIndo.includes('pelayanan') || textIndo.includes('layanan') || textIndo.includes('administrasi')) {
       jawab = await cobaModul(modPelayanan, textIndo, textRaw, ctx);
     }
-    // 4. dtks.js
     else if (textIndo.includes('dtks') || textIndo.includes('bansos') || textIndo.includes('bantuan') || textIndo.includes('pkh') || textIndo.includes('bpnt')) {
       jawab = await cobaModul(modDtks, textIndo, textRaw, ctx);
     }
-    // 5. posyandu.js
     else if (textIndo.includes('posyandu') || textIndo.includes('imunisasi') || textIndo.includes('balita') || textIndo.includes('ibu hamil') || textIndo.includes('kesehatan')) {
       jawab = await cobaModul(modPosyandu, textIndo, textRaw, ctx);
     }
-    // 6. perangkat.json + profildesa.json - kalo nanya perangkat / profil
     else if (textIndo.includes('perangkat') || textIndo.includes('kades') || textIndo.includes('kadus') || textIndo.includes('kepala')) {
-      jawab = `${sapaan}, ini daftar perangkat Desa Sungai Jalau:\n\n${JSON.stringify(perangkat, null, 2)}`;
+      jawab = `${sapaan}, berikut daftar perangkat Desa Sungai Jalau:\n\n${formatRapi(perangkat)}`;
     }
     else if (textIndo.includes('profil') || textIndo.includes('desa') || textIndo.includes('sungai jalau')) {
-      jawab = `${sapaan}, ini Profil Desa Sungai Jalau:\n\n${JSON.stringify(profilDesa, null, 2)}`;
+      jawab = `${sapaan}, berikut Profil Desa Sungai Jalau:\n\n${formatRapi(profilDesa)}`;
     }
 
-    // 7. ai.js - kalo ada, coba dulu sebelum Gemini
-    if (!jawab && modAi) {
-      jawab = await cobaModul(modAi, textIndo, textRaw, ctx);
-    }
-    // 8. Gemini + pengetahuan.txt
-    if (!jawab) {
-      jawab = await tanyaGemini(textIndo, namaPenyapa);
-    }
-    // 9. llmfallback.js - kalo Gemini gagal
-    if (!jawab && modFallback) {
-      jawab = await cobaModul(modFallback, textIndo, textRaw, ctx);
-    }
-    if (!jawab) jawab = `${sapaan}, maaf awak belum ngerti. Cubo ketik Menu.`;
+    if (!jawab && modAi) jawab = await cobaModul(modAi, textIndo, textRaw, ctx);
+    if (!jawab) jawab = await tanyaGemini(textIndo, namaPenyapa);
+    if (!jawab && modFallback) jawab = await cobaModul(modFallback, textIndo, textRaw, ctx);
+    if (!jawab) jawab = `${sapaan}, maaf saya belum memahami. Silakan ketik Menu untuk melihat layanan.`;
     await kirim(jawab);
   } catch (e) { console.log('Error:', e.message); }
 });
