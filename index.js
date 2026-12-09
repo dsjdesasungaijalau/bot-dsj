@@ -1,4 +1,4 @@
-.const express = require('express');
+const express = require('express');
 const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
@@ -528,6 +528,21 @@ app.post('/webhook', async (req, res) => {
       }
     }
 
+    // === 2D. UPDATE STATUS KEBERADAAN PERANGKAT OLEH ADMIN ===
+    if (isAdmin) {
+      const matchStatus = pesan.match(/^status\s+(kades|sekdes|staf|perangkat|operator)\s+([^|]+?)(?:\s*\|\s*(.+))?$/i);
+      if (matchStatus && DAUN.perangkat && typeof DAUN.perangkat.setStatusPerangkat === 'function') {
+        const jabatanKey = matchStatus[1].trim();
+        const statusBaru = matchStatus[2].trim();
+        const ketBaru = (matchStatus[3] || '').trim();
+        const updated = DAUN.perangkat.setStatusPerangkat(jabatanKey, statusBaru, ketBaru);
+        return kirim(
+          pengirim,
+          `✅ Status *${updated.jabatan}* diperbarui menjadi: *${updated.status}*${updated.keterangan ? `\nKeterangan: ${updated.keterangan}` : ''}`
+        );
+      }
+    }
+
     // === 3. TOMBOL KEMBALI DI DTKS ===
     if (
       ['dtks_desil', 'dtks_daftar', 'dtks_konfirmasi'].includes(ingatan[pengirim]) &&
@@ -544,265 +559,4 @@ app.post('/webhook', async (req, res) => {
     }
 
     // === 4. ADMIN REPLY/GESER LAPORAN TEKS / DESIL ===
-    if (isAdmin && msg.context?.id && laporanMap[msg.context.id] && /^[0-9]{1,2}$/.test(pesan)) {
-      const noWarga = laporanMap[msg.context.id].no;
-      const jenisLaporan = laporanMap[msg.context.id].jenis;
-      if (!bisaKirimGratis(noWarga)) {
-        pendingMap[pengirim] = { no: noWarga, desil: pesan, jenis: jenisLaporan };
-        return kirim(pengirim, `Perhatian: sesi balasan gratis 24 jam untuk nomor ${noWarga} telah berakhir. Ketik: lanjut kirim / batal kirim`);
-      }
-      const teksHasil =
-        jenisLaporan === 'DAFTAR'
-          ? `Hasil pengecekan DAFTAR DTKS Anda: ${pesan}`
-          : `Hasil pengecekan desil Anda: DESIL ${pesan}`;
-      await kirim(noWarga, teksHasil);
-      await kirimMenuDTKSKeWarga(noWarga);
-      delete laporanMap[msg.context.id];
-      return kirim(pengirim, `✅ Hasil telah diteruskan ke nomor ${noWarga}: ${teksHasil}`);
-    }
-
-    if (isAdmin && msg.context?.id && laporanMap[msg.context.id] && pesan.length < 100) {
-      const noWarga = laporanMap[msg.context.id].no;
-      const jenisLaporan = laporanMap[msg.context.id].jenis;
-      if (!['kembali', 'menu', '0', 'lanjut kirim', 'batal kirim'].includes(kecil)) {
-        if (!bisaKirimGratis(noWarga)) {
-          pendingMap[pengirim] = { no: noWarga, desil: pesan, jenis: jenisLaporan };
-          return kirim(pengirim, `Perhatian: sesi balasan gratis 24 jam untuk nomor ${noWarga} telah berakhir. Ketik: lanjut kirim / batal kirim`);
-        }
-        await kirim(noWarga, pesan);
-        await kirimMenuDTKSKeWarga(noWarga);
-        delete laporanMap[msg.context.id];
-        return kirim(pengirim, `✅ Pesan telah diteruskan ke nomor ${noWarga}: ${pesan}`);
-      }
-    }
-
-    const daftarTanya = [
-      'siapa', 'apa', 'apo', 'siapo', 'kapan', 'kpn', 'jam', 'syarat', 'berapa', 'bara',
-      'dimana', 'dimano', 'bagaimana', 'gimana', 'cakmano', 'info', 'jadwal', 'lokasi',
-      'alamat', 'biaya', 'kantor', 'kepala', 'sekdes', 'lurah', 'operator', 'buka', 'bukak',
-      'tutup', 'gratis', 'ang', ...ambilKataDariKamusOcu()
-    ];
-
-    const isPertanyaanInfo = pesan.includes('?') || miripKata(pesan, daftarTanya);
-
-    if (isPertanyaanInfo && (!ingatan[pengirim] || ingatan[pengirim] === 'menu')) {
-      delete ingatan[pengirim];
-      delete stateSurat[pengirim];
-      delete statePosyandu[pengirim];
-      delete statePelayanan[pengirim];
-    }
-
-    // === 5. STATE SUB-MENU AKTIF ===
-    if (['surat_menu', 'surat_sktm', 'surat_domisili', 'surat_usaha', 'surat_lainnya'].includes(ingatan[pengirim])) {
-      if (DAUN.surat && DAUN.surat.handleSurat) {
-        if (!stateSurat[pengirim]) stateSurat[pengirim] = { menu: 'surat' };
-        if (ingatan[pengirim] === 'surat_menu') stateSurat[pengirim] = { menu: 'surat' };
-        if (ingatan[pengirim] === 'surat_sktm') stateSurat[pengirim] = { menu: 'surat_sktm' };
-        if (ingatan[pengirim] === 'surat_domisili') stateSurat[pengirim] = { menu: 'surat_domisili' };
-        if (ingatan[pengirim] === 'surat_usaha') stateSurat[pengirim] = { menu: 'surat_usaha' };
-        if (ingatan[pengirim] === 'surat_lainnya') stateSurat[pengirim] = { menu: 'surat_lainnya' };
-        await DAUN.surat.handleSurat(pengirim, pesan, stateSurat, kirim, NO_BOS, NO_KANTOR, kirimMenuUtama);
-        const s = stateSurat[pengirim];
-        if (s && s.menu === 'surat') ingatan[pengirim] = 'surat_menu';
-        if (s && s.menu === 'surat_sktm') ingatan[pengirim] = 'surat_sktm';
-        if (s && s.menu === 'surat_domisili') ingatan[pengirim] = 'surat_domisili';
-        if (s && s.menu === 'surat_usaha') ingatan[pengirim] = 'surat_usaha';
-        if (s && s.menu === 'surat_lainnya') ingatan[pengirim] = 'surat_lainnya';
-        if (s && s.menu === 'utama') ingatan[pengirim] = 'menu';
-        return;
-      }
-    }
-
-    if (['posyandu_menu', 'posyandu_daftar', 'posyandu_tanya'].includes(ingatan[pengirim])) {
-      if (DAUN.posyandu && DAUN.posyandu.handlePosyandu) {
-        if (!statePosyandu[pengirim]) statePosyandu[pengirim] = { menu: 'posyandu' };
-        if (ingatan[pengirim] === 'posyandu_menu') statePosyandu[pengirim] = { menu: 'posyandu' };
-        if (ingatan[pengirim] === 'posyandu_daftar') statePosyandu[pengirim] = { menu: 'posyandu_daftar' };
-        if (ingatan[pengirim] === 'posyandu_tanya') statePosyandu[pengirim] = { menu: 'posyandu_tanya' };
-        await DAUN.posyandu.handlePosyandu(pengirim, pesan, statePosyandu, kirim, NO_BOS, NO_KANTOR, kirimMenuUtama);
-        const s = statePosyandu[pengirim];
-        if (s && s.menu === 'posyandu') ingatan[pengirim] = 'posyandu_menu';
-        if (s && s.menu === 'posyandu_daftar') ingatan[pengirim] = 'posyandu_daftar';
-        if (s && s.menu === 'posyandu_tanya') ingatan[pengirim] = 'posyandu_tanya';
-        if (s && s.menu === 'utama') ingatan[pengirim] = 'menu';
-        return;
-      }
-    }
-
-    if (['pelayanan_menu', 'pelayanan_lapor', 'pelayanan_tanya'].includes(ingatan[pengirim])) {
-      if (DAUN.pelayanan && DAUN.pelayanan.handlePelayanan) {
-        if (!statePelayanan[pengirim]) statePelayanan[pengirim] = { menu: 'pelayanan' };
-        if (ingatan[pengirim] === 'pelayanan_menu') statePelayanan[pengirim] = { menu: 'pelayanan' };
-        if (ingatan[pengirim] === 'pelayanan_lapor') statePelayanan[pengirim] = { menu: 'pelayanan_lapor' };
-        if (ingatan[pengirim] === 'pelayanan_tanya') statePelayanan[pengirim] = { menu: 'pelayanan_tanya' };
-        await DAUN.pelayanan.handlePelayanan(pengirim, pesan, statePelayanan, kirim, NO_BOS, NO_KANTOR, kirimMenuUtama);
-        const s = statePelayanan[pengirim];
-        if (s && s.menu === 'pelayanan') ingatan[pengirim] = 'pelayanan_menu';
-        if (s && s.menu === 'pelayanan_lapor') ingatan[pengirim] = 'pelayanan_lapor';
-        if (s && s.menu === 'pelayanan_tanya') ingatan[pengirim] = 'pelayanan_tanya';
-        if (s && s.menu === 'utama') ingatan[pengirim] = 'menu';
-        return;
-      }
-    }
-
-    if (['dtks_menu', 'dtks_desil', 'dtks_daftar', 'dtks_konfirmasi'].includes(ingatan[pengirim])) {
-      if (ingatan[pengirim] === 'dtks_menu') {
-        if (kecil === '1' && DAUN.dtks && DAUN.dtks.tanyaDesil) {
-          ingatan[pengirim] = 'dtks_desil';
-          dtksJenis[pengirim] = 'CEK DESIL';
-          return await DAUN.dtks.tanyaDesil(pengirim, kirim);
-        }
-        if (kecil === '2' && DAUN.dtks && DAUN.dtks.tanyaDaftarKeluargaBaru) {
-          ingatan[pengirim] = 'dtks_daftar';
-          dtksJenis[pengirim] = 'DAFTAR KELUARGA BARU DTSN';
-          return await DAUN.dtks.tanyaDaftarKeluargaBaru(pengirim, kirim);
-        }
-        if (kecil === '3' && DAUN.dtks && DAUN.dtks.tanyaTambahAnggota) {
-          ingatan[pengirim] = 'dtks_daftar';
-          dtksJenis[pengirim] = 'TAMBAH ANGGOTA KELUARGA BARU DTSN';
-          return await DAUN.dtks.tanyaTambahAnggota(pengirim, kirim);
-        }
-        if (kecil === '4' && DAUN.dtks && DAUN.dtks.tanyaPindahDomisili) {
-          ingatan[pengirim] = 'dtks_daftar';
-          dtksJenis[pengirim] = 'PINDAH DOMISILI';
-          return await DAUN.dtks.tanyaPindahDomisili(pengirim, kirim);
-        }
-        if (kecil === '5' && DAUN.dtks && DAUN.dtks.tanyaPKH) {
-          ingatan[pengirim] = 'dtks_daftar';
-          dtksJenis[pengirim] = 'AJUKAN PKH / BPNT / PBI-JK';
-          return await DAUN.dtks.tanyaPKH(pengirim, kirim);
-        }
-        if (kecil === '6' && DAUN.dtks && DAUN.dtks.tanyaPembaharuan) {
-          ingatan[pengirim] = 'dtks_daftar';
-          dtksJenis[pengirim] = 'PEMBAHARUAN KELUARGA DTSN';
-          return await DAUN.dtks.tanyaPembaharuan(pengirim, kirim);
-        }
-      }
-      if (ingatan[pengirim] === 'dtks_konfirmasi' && DAUN.dtks && DAUN.dtks.konfirmasiDTKS) {
-        const hasil = await DAUN.dtks.konfirmasiDTKS(pengirim, pesan, kirim, NO_BOS, NO_KANTOR);
-        if (hasil === true) {
-          ingatan[pengirim] = 'dtks_menu';
-          delete dtksJenis[pengirim];
-          return;
-        }
-        if (hasil === 'ulang') {
-          ingatan[pengirim] = dtksJenis[pengirim] ? 'dtks_daftar' : 'dtks_desil';
-          return;
-        }
-        return;
-      }
-      if (ingatan[pengirim] === 'dtks_desil' || ingatan[pengirim] === 'dtks_daftar') {
-        const jenis = dtksJenis[pengirim] || (ingatan[pengirim] === 'dtks_desil' ? 'CEK DESIL' : 'CEK DAFTAR DTKS');
-        const nikAtauKk = ekstrakDigit16(pesan);
-
-        if (!nikAtauKk) {
-          if (terlihatSepertiPertanyaan(pesan) && DAUN.ai && typeof DAUN.ai.jawabAI === 'function') {
-            const jawab = await DAUN.ai.jawabAI(pengirim, pesan, namaWarga);
-            if (jawab) await kirim(pengirim, jawab);
-          }
-          return kirim(
-            pengirim,
-            gunakanOcu
-              ? 'Mohon maaf, cubo masukkan *16 digit NIK atau No. KK* nan valid (angka sajo), atau ketik *0* untuak baliak ka menu DTKS.'
-              : 'Mohon maaf, silakan masukkan *16 digit NIK atau No. KK* yang valid (hanya angka), atau ketik *0* untuk kembali ke menu DTKS.'
-          );
-        }
-
-        if (DAUN.dtks && DAUN.dtks.prosesDTKS) {
-          await DAUN.dtks.prosesDTKS(pengirim, nikAtauKk, jenis, kirim, NO_BOS, NO_KANTOR);
-          ingatan[pengirim] = 'dtks_konfirmasi';
-          return;
-        }
-      }
-    }
-
-    // === 6. PILIHAN MENU UTAMA (1-4) ===
-    if (ingatan[pengirim] === 'menu' || !ingatan[pengirim]) {
-      if (kecil === '1' && DAUN.surat && DAUN.surat.kirimMenuSurat) {
-        ingatan[pengirim] = 'surat_menu';
-        stateSurat[pengirim] = { menu: 'surat' };
-        return await DAUN.surat.kirimMenuSurat(pengirim, kirim);
-      }
-      if (kecil === '1' && DAUN.menu && DAUN.menu.kirimMenuSurat) {
-        ingatan[pengirim] = 'surat_menu';
-        return await DAUN.menu.kirimMenuSurat(pengirim, kirim);
-      }
-      if (kecil === '2' && DAUN.dtks && DAUN.dtks.kirimMenuDTKS) {
-        ingatan[pengirim] = 'dtks_menu';
-        return await DAUN.dtks.kirimMenuDTKS(pengirim, kirim);
-      }
-      if (kecil === '2' && DAUN.menu && DAUN.menu.kirimMenuDTKS) {
-        ingatan[pengirim] = 'dtks_menu';
-        return await DAUN.menu.kirimMenuDTKS(pengirim, kirim);
-      }
-      if (kecil === '3' && DAUN.posyandu && DAUN.posyandu.kirimMenuPosyandu) {
-        ingatan[pengirim] = 'posyandu_menu';
-        statePosyandu[pengirim] = { menu: 'posyandu' };
-        return await DAUN.posyandu.kirimMenuPosyandu(pengirim, kirim);
-      }
-      if (kecil === '3' && DAUN.menu && DAUN.menu.kirimMenuPosyandu) {
-        ingatan[pengirim] = 'posyandu_menu';
-        return await DAUN.menu.kirimMenuPosyandu(pengirim, kirim);
-      }
-      if (kecil === '4' && DAUN.pelayanan && DAUN.pelayanan.kirimMenuPelayanan) {
-        ingatan[pengirim] = 'pelayanan_menu';
-        statePelayanan[pengirim] = { menu: 'pelayanan' };
-        return await DAUN.pelayanan.kirimMenuPelayanan(pengirim, kirim);
-      }
-      if (kecil === '4' && DAUN.menu && DAUN.menu.kirimMenuPelayanan) {
-        ingatan[pengirim] = 'pelayanan_menu';
-        return await DAUN.menu.kirimMenuPelayanan(pengirim, kirim);
-      }
-    }
-
-    // === 7. PERINTAH SAPAAN & KATA KUNCI LAYANAN ===
-    if (['halo', 'hai', 'hello', 'hallo', 'assalamualaikum', 'salamoalaikum', 'menu', 'mulai', '0'].includes(kecil) || (gunakanOcu && ['apo kaba', 'baa kaba'].some((s) => kecil.includes(s)))) {
-      return await kirimMenuUtama(pengirim, gunakanOcu);
-    }
-
-    if (!isPertanyaanInfo && miripKata(pesan, ['bantuan', 'lapor', 'ngadu', 'aduan', 'pengaduan'])) {
-      ingatan[pengirim] = 'pelayanan_menu';
-      statePelayanan[pengirim] = { menu: 'pelayanan' };
-      return await DAUN.pelayanan.kirimMenuPelayanan(pengirim, kirim);
-    }
-    if (!isPertanyaanInfo && miripKata(pesan, ['surat', 'sktm', 'domisili', 'usaha'])) {
-      ingatan[pengirim] = 'surat_menu';
-      stateSurat[pengirim] = { menu: 'surat' };
-      return await DAUN.surat.kirimMenuSurat(pengirim, kirim);
-    }
-    if (!isPertanyaanInfo && miripKata(pesan, ['desil', 'dtks', 'dtsn', 'pkh', 'bpnt', 'pbi'])) {
-      ingatan[pengirim] = 'dtks_menu';
-      return await DAUN.dtks.kirimMenuDTKS(pengirim, kirim);
-    }
-    if (!isPertanyaanInfo && miripKata(pesan, ['posyandu', 'bayi', 'balita', 'anak'])) {
-      ingatan[pengirim] = 'posyandu_menu';
-      statePosyandu[pengirim] = { menu: 'posyandu' };
-      return await DAUN.posyandu.kirimMenuPosyandu(pengirim, kirim);
-    }
-
-    // === 8. FALLBACK OTOMATIS KE AI ===
-    if (DAUN.ai && typeof DAUN.ai.jawabAI === 'function') {
-      const pesanKeAI = gunakanOcu
-        ? `${pesan}\n(Catatan sistem: warga menyapa/berbicara dengan Bahasa Ocu, balas dengan Bahasa Ocu yang sopan tanpa memakai kata "ang".)`
-        : pesan;
-      const balasanAI = await DAUN.ai.jawabAI(pengirim, pesanKeAI, namaWarga);
-      if (balasanAI) {
-        return kirim(pengirim, balasanAI);
-      }
-    }
-
-    const t = ambilIsi(DAUN.menu);
-    if (t && ['menu', 'info'].includes(kecil)) return kirim(pengirim, t);
-    return kirim(
-      pengirim,
-      gunakanOcu
-        ? 'Mohon maaf, mukasuik pasan ko balun tapahami. Cubo ketik *Menu* untuak maliek daftar layanan.'
-        : 'Mohon maaf, maksud pesan Anda belum dapat kami pahami. Silakan ketik *Menu* untuk melihat daftar layanan.'
-    );
-  } catch (e) {
-    console.log('ERROR WEBHOOK: ' + e.message);
-  }
-});
-
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log('Bot berjalan pada port ' + PORT));
+    if (isAdmin && msg.context?.id && laporan
