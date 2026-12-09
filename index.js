@@ -51,6 +51,14 @@ const sapaanAtauKataOcu = [
   'cakmano', 'dimano', 'siapo', 'apo', 'kpn', 'bara', 'bukak'
 ];
 
+function resetStatePengguna(pengirim) {
+  ingatan[pengirim] = null;
+  delete statePelayanan[pengirim];
+  delete statePosyandu[pengirim];
+  delete stateSurat[pengirim];
+  delete dtksJenis[pengirim];
+}
+
 function tandaiPesanDiproses(msgId) {
   if (!msgId) return false;
   if (processedMsgIds.has(msgId)) return true;
@@ -109,7 +117,7 @@ function bacaStatusPerangkat() {
     if (!isi) return {};
     return JSON.parse(isi);
   } catch (e) {
-    console.log('Gagal membaca status_perangkat.json:', e.message);
+    console.log('Gagal membaca perangkat:', e.message);
     return {};
   }
 }
@@ -250,21 +258,9 @@ function miripKata(teks, targetList, maxBeda = 2) {
 }
 
 function pakaiBahasaOcu(pengirim, teks) {
-  const k = String(teks || '').toLowerCase();
-  const dariKamus = ambilKataDariKamusOcu();
-  const terdeteksi =
-    sapaanAtauKataOcu.some((frasa) => k.includes(frasa)) ||
-    miripKata(teks, [...sapaanAtauKataOcu, ...dariKamus]);
-
-  if (terdeteksi) {
-    modeBahasa[pengirim] = 'ocu';
-    return true;
-  }
-  if (/\b(selamat pagi|selamat siang|selamat sore|selamat malam|mohon maaf|silakan|terima kasih)\b/i.test(k)) {
-    modeBahasa[pengirim] = 'id';
-    return false;
-  }
-  return modeBahasa[pengirim] === 'ocu';
+  ambilKataDariKamusOcu();
+  modeBahasa[pengirim] = 'ocu';
+  return true;
 }
 
 function bisaKirimGratis(no) {
@@ -331,53 +327,385 @@ async function kirimGambar(no, mediaId, caption) {
   }
 }
 
-async function kirimMenuUtama(pengirim, gunakanOcu = false) {
+async function kirimMenuUtama(pengirim, gunakanOcu = true) {
+  resetStatePengguna(pengirim);
   ingatan[pengirim] = 'menu';
-  if (DAUN.menu && DAUN.menu.kirimMenu) {
+  if (DAUN.menu && typeof DAUN.menu.kirimMenu === 'function') {
     return await DAUN.menu.kirimMenu(pengirim, kirim, { gunakanOcu });
-  }
-  if (gunakanOcu) {
-    return kirim(
-      pengirim,
-      `📋 *MENU UTAMA LAYANAN DESA*
-1. Surat Menyurat
-2. DTKS / DTSN
-3. Posyandu
-4. Pelayanan & Pengaduan
-
-Cubo ketik angkonyo se yo.`
-    );
   }
   return kirim(
     pengirim,
-    `📋 *MENU UTAMA LAYANAN DESA*
+    `Assalamualaikum 🙏
+*Digital Sungai Jalau*
+Ado nan bisa awak bantu?
+
 1. Surat Menyurat
 2. DTKS / DTSN
 3. Posyandu
 4. Pelayanan & Pengaduan
 
-Silakan ketik nomor pilihan menu.`
+Ketik *menu* kapan saja untuak kembali ka menu.`
   );
-}
-
-async function kirimMenuDTKSKeWarga(noWarga) {
-  await kirim(
-    noWarga,
-    `📊 *MENU LAYANAN DTKS / DTSN*
-
-1. Cek Desil
-2. Pendaftaran Keluarga Baru DTSN
-3. Penambahan Anggota Keluarga Baru DTSN
-4. Pindah Domisili
-5. Pengajuan PKH / BPNT / PBI-JK
-6. Pembaruan Data Keluarga DTSN
-0. Kembali ke Menu Utama
-
-Silakan ketik nomor pilihan menu.`
-  );
-  ingatan[noWarga] = 'dtks_menu';
 }
 
 function ambilTujuanLaporan() {
   const daftarMentah = [NO_BOS, NO_KANTOR].filter(Boolean);
   const tujuanUnik = [];
+  for (const no of daftarMentah) {
+    const bersih = normalisasiNomorWA(no);
+    if (bersih && !tujuanUnik.includes(bersih)) {
+      tujuanUnik.push(bersih);
+    }
+  }
+  return tujuanUnik;
+}
+
+async function kirimLaporanKeAdmin({ pengirim, judulLaporan, dataInput, gunakanOcu, pesanKonfirmasiOcu, pesanKonfirmasiId }) {
+  const tujuanList = ambilTujuanLaporan();
+  const namaWarga = ambilNamaWarga(pengirim);
+  const labelWarga = namaWarga ? `${namaWarga} (${pengirim})` : `(${pengirim})`;
+  const waktuWIB = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+
+  const teksLaporan =
+    `📌 *${judulLaporan}*\n` +
+    `Dari warga: ${labelWarga}\n` +
+    `Detail: *${dataInput}*\n` +
+    `Waktu: ${waktuWIB} WIB\n` +
+    `_Balas langsung pesan ini untuk membalas warga._`;
+
+  if (tujuanList.length > 0) {
+    for (const tujuan of tujuanList) {
+      await kirim(tujuan, teksLaporan);
+    }
+  }
+
+  await kirim(pengirim, gunakanOcu ? pesanKonfirmasiOcu : pesanKonfirmasiId);
+}
+
+function ambilIsi(isi) {
+  if (!isi) return null;
+  if (typeof isi === 'string') return isi;
+  if (typeof isi === 'function') return null;
+  if (isi.jawab) return isi.jawab;
+  if (isi.menu) return isi.menu;
+  if (isi.teks) return isi.teks;
+  if (isi.text) return isi.text;
+  if (Array.isArray(isi)) {
+    for (const x of isi) {
+      const h = ambilIsi(x);
+      if (h) return h;
+    }
+    return null;
+  }
+  if (typeof isi === 'object') {
+    for (const k of Object.keys(isi)) {
+      if (typeof isi[k] === 'string') return isi[k];
+      if (typeof isi[k] === 'object') {
+        const d = ambilIsi(isi[k]);
+        if (d) return d;
+      }
+    }
+  }
+  return null;
+}
+
+app.get('/webhook', (req, res) => {
+  if (req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === VERIFY_TOKEN) {
+    res.status(200).send(req.query['hub.challenge']);
+  } else {
+    res.sendStatus(403);
+  }
+});
+
+app.post('/webhook', async (req, res) => {
+  res.sendStatus(200);
+
+  try {
+    const entry = req.body?.entry?.[0];
+    const change = entry?.changes?.[0];
+    const value = change?.value;
+    const msg = value?.messages?.[0];
+    if (!msg) return;
+
+    if (tandaiPesanDiproses(msg.id)) return;
+
+    const pengirim = normalisasiNomorWA(msg.from);
+    lastChatWarga[pengirim] = Date.now();
+
+    const teksMasuk =
+      msg.type === 'text'
+        ? (msg.text?.body || '').trim()
+        : msg.type === 'image'
+          ? (msg.image?.caption || '').trim()
+          : '';
+
+    const gunakanOcu = pakaiBahasaOcu(pengirim, teksMasuk);
+
+    if (msg.type === 'text' && teksMasuk) {
+      if (/^(menu|kembali|0)$/i.test(teksMasuk)) {
+        await kirimMenuUtama(pengirim, gunakanOcu);
+        return;
+      }
+
+      const infoPerangkat = cariStatusPerangkat(teksMasuk);
+      if (infoPerangkat) {
+        await kirim(pengirim, infoPerangkat);
+        return;
+      }
+
+      if (/^(halo|hai|assalamualaikum|p)$/i.test(teksMasuk)) {
+        await kirimMenuUtama(pengirim, gunakanOcu);
+        return;
+      }
+
+      if (ingatan[pengirim] === 'menu' && DAUN.menu) {
+        if (teksMasuk === '1' && typeof DAUN.menu.kirimMenuSurat === 'function') {
+          ingatan[pengirim] = 'menu_surat';
+          await DAUN.menu.kirimMenuSurat(pengirim, kirim, { gunakanOcu });
+          return;
+        }
+        if (teksMasuk === '2' && typeof DAUN.menu.kirimMenuDTKS === 'function') {
+          ingatan[pengirim] = 'menu_dtks';
+          await DAUN.menu.kirimMenuDTKS(pengirim, kirim, { gunakanOcu });
+          return;
+        }
+        if (teksMasuk === '3' && typeof DAUN.menu.kirimMenuPosyandu === 'function') {
+          ingatan[pengirim] = 'menu_posyandu';
+          await DAUN.menu.kirimMenuPosyandu(pengirim, kirim, { gunakanOcu });
+          return;
+        }
+        if (teksMasuk === '4' && typeof DAUN.menu.kirimMenuPelayanan === 'function') {
+          ingatan[pengirim] = 'menu_pelayanan';
+          await DAUN.menu.kirimMenuPelayanan(pengirim, kirim, { gunakanOcu });
+          return;
+        }
+      }
+
+      if (ingatan[pengirim] === 'menu_surat') {
+        const petaSurat = {
+          '1': 'Surat SKTM',
+          '2': 'Surat Domisili',
+          '3': 'Surat Usaha',
+          '4': 'Surat Keterangan'
+        };
+        if (petaSurat[teksMasuk]) {
+          stateSurat[pengirim] = petaSurat[teksMasuk];
+          ingatan[pengirim] = 'surat_input';
+          await kirim(
+            pengirim,
+            `Silakan ketik *Nama Lengkap* jo *NIK (16 angka)* untuak *${petaSurat[teksMasuk]}* (ketik *menu* untuak kembali ka menu).`
+          );
+          return;
+        }
+      }
+
+      if (ingatan[pengirim] === 'surat_input') {
+        const jenisSurat = stateSurat[pengirim] || 'Surat Keterangan';
+        await kirimLaporanKeAdmin({
+          pengirim,
+          judulLaporan: `LAPORAN PERMOHONAN ${jenisSurat.toUpperCase()}`,
+          dataInput: teksMasuk,
+          gunakanOcu,
+          pesanKonfirmasiOcu: `✅ Permohonan *${jenisSurat}* lah dicatat jo diteruskan ka petugas desa. Ketik *menu* untuak kembali ka menu.`,
+          pesanKonfirmasiId: `✅ Permohonan *${jenisSurat}* lah dicatat jo diteruskan ka petugas desa. Ketik *menu* untuak kembali ka menu.`
+        });
+        resetStatePengguna(pengirim);
+        return;
+      }
+
+      if (ingatan[pengirim] === 'menu_dtks') {
+        if (teksMasuk === '1') {
+          ingatan[pengirim] = 'dtks_cek_desil';
+          await kirim(
+            pengirim,
+            'Silakan kirimkan *NIK (16 angka)* nan nak dicek Desilnyo (ketik *menu* untuak kembali ka menu).'
+          );
+          return;
+        }
+        if (teksMasuk === '2') {
+          ingatan[pengirim] = 'dtks_cek_daftar';
+          await kirim(
+            pengirim,
+            'Silakan kirimkan *NIK (16 angka)* atau *Nama Lengkap* untuak cek daftar DTKS / DTSN (ketik *menu* untuak kembali ka menu).'
+          );
+          return;
+        }
+      }
+
+      if (ingatan[pengirim] === 'dtks_cek_desil') {
+        const nik = ekstrakDigit16(teksMasuk);
+        if (!nik) {
+          await kirim(
+            pengirim,
+            'NIK harus *16 angka* yo. Cubo ketik ulang NIK-nyo atau ketik *menu* untuak kembali ka menu.'
+          );
+          return;
+        }
+        dtksJenis[pengirim] = 'DESIL';
+        await kirimLaporanKeAdmin({
+          pengirim,
+          judulLaporan: 'LAPORAN CEK DESIL DTKS / DTSN',
+          dataInput: nik,
+          gunakanOcu,
+          pesanKonfirmasiOcu: `✅ Permintaan *Cek Desil* untuak NIK *${nik}* lah diteruskan ka petugas desa. Ketik *menu* untuak kembali ka menu.`,
+          pesanKonfirmasiId: `✅ Permintaan *Cek Desil* untuak NIK *${nik}* lah diteruskan ka petugas desa. Ketik *menu* untuak kembali ka menu.`
+        });
+        resetStatePengguna(pengirim);
+        return;
+      }
+
+      if (ingatan[pengirim] === 'dtks_cek_daftar') {
+        await kirimLaporanKeAdmin({
+          pengirim,
+          judulLaporan: 'LAPORAN CEK DAFTAR DTKS / DTSN',
+          dataInput: teksMasuk,
+          gunakanOcu,
+          pesanKonfirmasiOcu: `✅ Permintaan *Cek Daftar DTKS / DTSN* untuak *${teksMasuk}* lah diteruskan ka petugas desa. Ketik *menu* untuak kembali ka menu.`,
+          pesanKonfirmasiId: `✅ Permintaan *Cek Daftar DTKS / DTSN* untuak *${teksMasuk}* lah diteruskan ka petugas desa. Ketik *menu* untuak kembali ka menu.`
+        });
+        resetStatePengguna(pengirim);
+        return;
+      }
+
+      if (ingatan[pengirim] === 'menu_posyandu') {
+        if (teksMasuk === '1') {
+          await kirim(
+            pengirim,
+            '👶 *JADWAL POSYANDU*\nJadwal rutin posyandu dilaksanakan tiap bulan di balai/dusun setempat. Ketik *menu* untuak kembali ka menu.'
+          );
+          return;
+        }
+        if (teksMasuk === '2') {
+          ingatan[pengirim] = 'posyandu_gizi';
+          await kirim(
+            pengirim,
+            'Silakan ketik *Nama Anak* jo *Umur/Berat* nan nak dicek (ketik *menu* untuak kembali ka menu).'
+          );
+          return;
+        }
+      }
+
+      if (ingatan[pengirim] === 'posyandu_gizi') {
+        await kirimLaporanKeAdmin({
+          pengirim,
+          judulLaporan: 'LAPORAN CEK GIZI ANAK POSYANDU',
+          dataInput: teksMasuk,
+          gunakanOcu,
+          pesanKonfirmasiOcu: `✅ Data *Cek Gizi Anak* lah diteruskan ka kader/petugas. Ketik *menu* untuak kembali ka menu.`,
+          pesanKonfirmasiId: `✅ Data *Cek Gizi Anak* lah diteruskan ka kader/petugas. Ketik *menu* untuak kembali ka menu.`
+        });
+        resetStatePengguna(pengirim);
+        return;
+      }
+
+      if (ingatan[pengirim] === 'menu_pelayanan') {
+        if (teksMasuk === '1') {
+          await kirim(
+            pengirim,
+            '🏛️ *JAM PELAYANAN KANTOR*\nSenin–Jumat jam kerja Kantor Desa Sungai Jalau. Ketik *menu* untuak kembali ka menu.'
+          );
+          return;
+        }
+        if (teksMasuk === '2') {
+          ingatan[pengirim] = 'pelayanan_lapor';
+          await kirim(
+            pengirim,
+            'Silakan tuliskan *Laporan / Pengaduan* anda (ketik *menu* untuak kembali ka menu).'
+          );
+          return;
+        }
+        if (teksMasuk === '3') {
+          ingatan[pengirim] = 'pelayanan_tanya';
+          await kirim(
+            pengirim,
+            'Silakan ketik *Pertanyaan / Info Desa* nan ingin ditanyakan (ketik *menu* untuak kembali ka menu).'
+          );
+          return;
+        }
+      }
+
+      if (ingatan[pengirim] === 'pelayanan_lapor') {
+        await kirimLaporanKeAdmin({
+          pengirim,
+          judulLaporan: 'LAPORAN PENGADUAN WARGA',
+          dataInput: teksMasuk,
+          gunakanOcu,
+          pesanKonfirmasiOcu: `✅ Laporan anda lah diteruskan ka pihak desa. Ketik *menu* untuak kembali ka menu.`,
+          pesanKonfirmasiId: `✅ Laporan anda lah diteruskan ka pihak desa. Ketik *menu* untuak kembali ka menu.`
+        });
+        resetStatePengguna(pengirim);
+        return;
+      }
+
+      if (ingatan[pengirim] === 'pelayanan_tanya' && DAUN.ai && typeof DAUN.ai.prosesPesan === 'function') {
+        const hasilTanya = await DAUN.ai.prosesPesan({
+          pengirim,
+          teks: teksMasuk,
+          msg,
+          gunakanOcu,
+          ingatan: ingatan[pengirim],
+          namaWarga: ambilNamaWarga(pengirim),
+          pengetahuanPath: PENGETAHUAN_PATH,
+          kamusOcuPath: KAMUS_OCU_PATH,
+          statusPerangkatPath: STATUS_PERANGKAT_PATH,
+          sinonimKataPath: SINONIM_KATA_PATH
+        });
+        const balasanTanya = ambilIsi(hasilTanya);
+        if (balasanTanya) {
+          await kirim(pengirim, `${balasanTanya}\n\nKetik *menu* untuak kembali ka menu.`);
+          return;
+        }
+      }
+
+      if (DAUN.ai && typeof DAUN.ai.prosesPesan === 'function') {
+        const hasil = await DAUN.ai.prosesPesan({
+          pengirim,
+          teks: teksMasuk,
+          msg,
+          gunakanOcu,
+          ingatan: ingatan[pengirim],
+          namaWarga: ambilNamaWarga(pengirim),
+          pengetahuanPath: PENGETAHUAN_PATH,
+          kamusOcuPath: KAMUS_OCU_PATH,
+          statusPerangkatPath: STATUS_PERANGKAT_PATH,
+          sinonimKataPath: SINONIM_KATA_PATH
+        });
+        const balasan = ambilIsi(hasil);
+        if (balasan) {
+          await kirim(pengirim, balasan);
+          return;
+        }
+      }
+
+      await kirimMenuUtama(pengirim, gunakanOcu);
+    } else if (msg.type === 'image') {
+      const mediaId = msg.image?.id;
+      if (DAUN.ai && typeof DAUN.ai.prosesGambar === 'function') {
+        const hasilGambar = await DAUN.ai.prosesGambar({
+          pengirim,
+          mediaId,
+          caption: teksMasuk,
+          msg,
+          gunakanOcu,
+          ingatan: ingatan[pengirim]
+        });
+        const balasanGambar = ambilIsi(hasilGambar);
+        if (balasanGambar) {
+          await kirim(pengirim, balasanGambar);
+          return;
+        }
+      }
+      await kirim(
+        pengirim,
+        'Foto lah diterima. Ketik *menu* untuak kembali ka menu.'
+      );
+    }
+  } catch (e) {
+    console.log('Error pada /webhook:', e.message);
+  }
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log('Server bot layanan desa berjalan di port ' + PORT);
+});
