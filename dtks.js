@@ -1,158 +1,144 @@
-const fs = require('fs');
-const path = require('path');
+const draftDTKS = {};
 
-let pendingDTKS = {};
-let sudahKirimDTKS = {}; // KUNCI ANTI DOBLE
-
-function bacaKamusOcu() {
-  try {
-    const kamusPath = path.join(__dirname, 'kamusocu.txt');
-    if (!fs.existsSync(kamusPath)) return '';
-    return fs.readFileSync(kamusPath, 'utf8').trim();
-  } catch (e) {
-    return '';
-  }
+function ambilAngka16Digit(teks) {
+  const bersih = String(teks || '').replace(/[^0-9]/g, '');
+  return /^\d{16}$/.test(bersih) ? bersih : null;
 }
 
-async function kirimMenuDTKS(pengirim, kirimPesan) {
-  bacaKamusOcu();
-  await kirimPesan(pengirim, `📊 *MENU DTKS / DTSN*
+function deteksiJenisId(teks) {
+  const k = String(teks || '').toLowerCase();
+  if (k.includes('kk') || k.includes('keluarga')) return 'No. KK';
+  if (k.includes('nik')) return 'NIK';
+  return 'NIK / No. KK';
+}
+
+async function kirimMenuDTKS(pengirim, kirim) {
+  return kirim(
+    pengirim,
+    `📊 *MENU LAYANAN DTKS / DTSN*
 
 1. Cek Desil
-2. Daftar Keluarga Baru DTSN
-3. Tambah Anggota Keluarga Baru DTSN
+2. Pendaftaran Keluarga Baru DTSN
+3. Penambahan Anggota Keluarga Baru DTSN
 4. Pindah Domisili
-5. Ajukan PKH / BPNT / PBI-JK
-6. Pembaharuan Keluarga DTSN
+5. Pengajuan PKH / BPNT / PBI-JK
+6. Pembaruan Data Keluarga DTSN
 0. Kembali ke Menu Utama
 
-Cubo ketik angkonyo se yo.`);
+Silakan ketik nomor pilihan menu.`
+  );
 }
 
-async function tanyaDesil(pengirim, kirimPesan) {
-  await kirimPesan(pengirim, `📊 *CEK DESIL*
-
-Cubo ketik-an No KK + Namo Kapalo Kalurago yo.
-Contoh:
-1234567890123456 Budi Santoso
-
-Data akan dicek di SIKS-NG. Ketik *0* kalau nak batal.`);
+async function tanyaDesil(pengirim, kirim) {
+  return kirim(
+    pengirim,
+    '🔍 *CEK DESIL*\n\nSilakan ketik *16 digit NIK atau No. KK* Anda (hanya angka), atau ketik *0* untuk kembali.'
+  );
 }
 
-async function tanyaDaftarDTKS(pengirim, kirimPesan) {
-  await kirimPesan(pengirim, `📊 *CEK DAFTAR DTKS*
-
-Cubo ketik-an No KK + Namo Kapalo Kalurago yo.
-Contoh:
-1234567890123456 Budi Santoso
-
-Akan dicek apo lah tadapta DTKS atau balun. Ketik *0* kalau nak batal.`);
+async function tanyaDaftarKeluargaBaru(pengirim, kirim) {
+  return kirim(
+    pengirim,
+    '📝 *PENDAFTARAN KELUARGA BARU DTSN*\n\nSilakan ketik *16 digit No. KK* Anda (hanya angka), atau ketik *0* untuk kembali.'
+  );
 }
 
-async function tanyaDaftarKeluargaBaru(pengirim, kirimPesan) {
-  await kirimPesan(pengirim, `📝 *DAFTAR KELUARGA BARU DTSN*
-
-Cubo ketik-an:
-No KK + Namo Kapalo Kalurago + Alamat Langkok
-Contoh:
-1234567890123456 Budi Santoso, Dusun 1 Sungai Jalau
-
-Data akan awak taruihkan ka operator. Ketik *0* kalau nak batal.`);
+async function tanyaTambahAnggota(pengirim, kirim) {
+  return kirim(
+    pengirim,
+    '➕ *PENAMBAHAN ANGGOTA KELUARGA BARU DTSN*\n\nSilakan ketik *16 digit No. KK atau NIK* yang akan didaftarkan (hanya angka), atau ketik *0* untuk kembali.'
+  );
 }
 
-async function tanyaTambahAnggota(pengirim, kirimPesan) {
-  await kirimPesan(pengirim, `👨‍👩‍👧 *TAMBAH ANGGOTA KELUARGA BARU DTSN*
-
-Cubo ketik-an:
-No KK + Namo Anggota Baru + Hubungan (Anak/Istri/Suami)
-Contoh:
-1234567890123456 Ani Santoso, Anak
-
-Data akan awak taruihkan ka operator. Ketik *0* kalau nak batal.`);
+async function tanyaPindahDomisili(pengirim, kirim) {
+  return kirim(
+    pengirim,
+    '🚚 *PINDAH DOMISILI*\n\nSilakan ketik *16 digit NIK atau No. KK* Anda (hanya angka), atau ketik *0* untuk kembali.'
+  );
 }
 
-async function tanyaPindahDomisili(pengirim, kirimPesan) {
-  await kirimPesan(pengirim, `🏠 *PINDAH DOMISILI*
-
-Cubo ketik-an:
-No KK + Namo Kapalo Kalurago + Alamat Baru
-Contoh:
-1234567890123456 Budi Santoso, Pindah ka Dusun 2 Sungai Jalau
-
-Data akan awak taruihkan ka operator. Ketik *0* kalau nak batal.`);
+async function tanyaPKH(pengirim, kirim) {
+  return kirim(
+    pengirim,
+    '💳 *PENGAJUAN PKH / BPNT / PBI-JK*\n\nSilakan ketik *16 digit NIK atau No. KK* Anda (hanya angka), atau ketik *0* untuk kembali.'
+  );
 }
 
-async function tanyaPKH(pengirim, kirimPesan) {
-  await kirimPesan(pengirim, `💰 *AJUKAN PKH / BPNT / PBI-JK*
-
-Cubo ketik-an:
-No KK + Namo Kapalo Kalurago + Janih Bantuan (PKH / BPNT / PBI-JK)
-Contoh:
-1234567890123456 Budi Santoso, PKH
-
-Data akan awak taruihkan ka operator. Ketik *0* kalau nak batal.`);
+async function tanyaPembaharuan(pengirim, kirim) {
+  return kirim(
+    pengirim,
+    '🔄 *PEMBARUAN DATA KELUARGA DTSN*\n\nSilakan ketik *16 digit No. KK atau NIK* Anda (hanya angka), atau ketik *0* untuk kembali.'
+  );
 }
 
-async function tanyaPembaharuan(pengirim, kirimPesan) {
-  await kirimPesan(pengirim, `🔄 *PEMBAHARUAN KELUARGA DTSN*
+async function prosesDTKS(pengirim, pesan, jenis, kirim) {
+  const nomor16 = ambilAngka16Digit(pesan);
+  if (!nomor16) {
+    return kirim(
+      pengirim,
+      'Mohon maaf, nomor NIK atau No. KK harus terdiri dari *16 digit angka*. Silakan ketik ulang atau ketik *0* untuk kembali.'
+    );
+  }
 
-Cubo ketik-an:
-No KK + Namo Kapalo Kalurago + Apo nan barubah
-Contoh:
-1234567890123456 Budi Santoso, Anak lah sakolah / Pindah karajo
+  const labelId = deteksiJenisId(pesan);
+  draftDTKS[pengirim] = {
+    jenis: jenis || 'CEK DESIL',
+    labelId,
+    nomor: nomor16
+  };
 
-Data akan awak taruihkan ka operator. Ketik *0* kalau nak batal.`);
+  return kirim(
+    pengirim,
+    `Data yang akan dikirim:
+
+*${draftDTKS[pengirim].jenis}*
+${labelId}: ${nomor16}
+
+Apakah data tersebut sudah benar?
+Ketik *YA* untuk meneruskan ke operator DTKS, atau ketik *TIDAK* untuk memasukkan ulang.`
+  );
 }
 
-async function prosesDTKS(pengirim, teks, jenis, kirimPesan, NO_BOS, NO_KANTOR) {
-  const bersih = (teks || '').trim();
-  pendingDTKS[pengirim] = { teks: bersih, jenis };
-  await kirimPesan(pengirim, `Data nan dikirim:
+async function konfirmasiDTKS(pengirim, pesan, kirim, NO_BOS, NO_KANTOR) {
+  const k = String(pesan || '').trim().toLowerCase();
+  const draft = draftDTKS[pengirim];
 
-*${jenis}*
-No KK / Data: ${bersih}
+  if (['tidak', 'batal', '0'].includes(k)) {
+    delete draftDTKS[pengirim];
+    await kirim(pengirim, 'Pengiriman data dibatalkan.');
+    return 'ulang';
+  }
 
-Apo data ko lah batul?
-Kalau lah batul, ketik *YA* untuak awak taruihkan ka operator DTKS Sungai Jalau.
-Kalau salah, ketik *TIDAK* untuak mangetik baliak.`);
-}
-
-async function konfirmasiDTKS(pengirim, teks, kirimPesan, NO_BOS, NO_KANTOR) {
-  let data = pendingDTKS[pengirim];
-  if (!data) return false;
-  let kecil = (teks || '').toLowerCase().trim();
-  if (["ya", "y", "iya", "betul", "batul", "benar"].includes(kecil)) {
-    // === ANTI DOBLE: HAPUS PENDING DULU, SEBELUM KIRIM ===
-    delete pendingDTKS[pengirim];
-
-    // === ANTI DOBLE 2: Kalo laporan yang sama udah dikirim 10 detik terakhir, buang ===
-    let kunci = pengirim + "|" + data.jenis + "|" + data.teks;
-    if (sudahKirimDTKS[kunci] && Date.now() - sudahKirimDTKS[kunci] < 10000) {
-      console.log("Doble laporan DTKS, dibuang: " + kunci);
+  if (['ya', 'iya', 'y', 'betul', 'benar'].includes(k)) {
+    if (!draft) {
+      await kirim(pengirim, 'Data konfirmasi tidak ditemukan. Silakan pilih menu DTKS kembali.');
       return true;
     }
-    sudahKirimDTKS[kunci] = Date.now();
-    setTimeout(() => delete sudahKirimDTKS[kunci], 10000);
 
-    if (NO_BOS) await kirimPesan(NO_BOS, `LAPORAN ${data.jenis} dari ${pengirim}: ${data.teks}`);
-    if (NO_KANTOR && NO_KANTOR !== NO_BOS) await kirimPesan(NO_KANTOR, `LAPORAN ${data.jenis} dari ${pengirim}: ${data.teks}`);
-    await kirimPesan(pengirim, `Tarimo kasih, data alah awak taruihkan ka operator DTKS Sungai Jalau.
-*${data.jenis}*
-Data: ${data.teks}
+    const teksLaporan = `LAPORAN ${draft.jenis} dari (${pengirim})\n${draft.labelId}: ${draft.nomor}`;
+    const tujuan = [NO_BOS, NO_KANTOR].filter(Boolean);
 
-Operator akan mancek dan mangabari baliak yo. Ketik *0* untuak maliek menu lai.`);
+    for (const adminNo of tujuan) {
+      await kirim(adminNo, teksLaporan);
+    }
+
+    delete draftDTKS[pengirim];
+    await kirim(pengirim, '✅ Data telah diteruskan ke operator DTKS. Silakan tunggu informasi selanjutnya.');
     return true;
   }
-  if (["tidak", "indak", "salah", "bukan", "batal", "0"].includes(kecil)) {
-    delete pendingDTKS[pengirim];
-    await kirimPesan(pengirim, `Baik, cubo ketik-an baliak datanyo yo.`);
-    return "ulang";
-  }
+
+  await kirim(pengirim, 'Silakan ketik *YA* jika data sudah benar, atau *TIDAK* untuk mengulang.');
   return false;
 }
 
 module.exports = {
-  kirimMenuDTKS, tanyaDesil, tanyaDaftarDTKS,
-  tanyaDaftarKeluargaBaru, tanyaTambahAnggota, tanyaPindahDomisili, tanyaPKH, tanyaPembaharuan,
-  prosesDTKS, konfirmasiDTKS
+  kirimMenuDTKS,
+  tanyaDesil,
+  tanyaDaftarKeluargaBaru,
+  tanyaTambahAnggota,
+  tanyaPindahDomisili,
+  tanyaPKH,
+  tanyaPembaharuan,
+  prosesDTKS,
+  konfirmasiDTKS
 };
