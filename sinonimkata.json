@@ -7,13 +7,14 @@
       "pak kades",
       "kepala kampung",
       "pimpinan desa",
-      "kadus"
+      "nirwan"
     ],
     "hindariJikaAda": [
       "1", "i", "satu",
       "2", "ii", "dua",
       "3", "iii", "tiga",
       "4", "iv", "empat",
+      "kadus",
       "balai jering",
       "santul",
       "ujung padang",
@@ -22,10 +23,24 @@
   },
   "sekdes": {
     "arti": "Sekretaris Desa Sungai Jalau",
-    "sinonim": ["sekdes", "sekretaris desa", "pak sekdes", "carik"]
+    "sinonim": [
+      "sekdes",
+      "sekretaris desa",
+      "pak sekdes",
+      "carik",
+      "suryadi"
+    ]
   },
   "operator": {
     "arti": "Operator DTKS / DTSN & Kasi Kesejahteraan",
-    "sinonim": ["operator", "op dtks", "op dtsn", "desil", "dtks", "dtsn"]
+    "sinonim": [
+      "operator",
+      "op dtks",
+      "op dtsn",
+      "desil",
+      "dtks",
+      "dtsn",
+      "adri"
+    ]
   }
 }
