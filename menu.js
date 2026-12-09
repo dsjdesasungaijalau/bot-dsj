@@ -79,12 +79,14 @@ async function kirimMenuDTKS(pengirim, kirimPesan, options = {}) {
       ? `📊 *MENU DTKS / DTSN*
 1. Cek Desil
 2. Cek Daftar DTKS / DTSN
+3. Penyanggahan Data / Judol
 0. Kembali ke Menu
 
 Ketik *menu* untuak kembali ka menu.`
       : `📊 *MENU DTKS / DTSN*
 1. Cek Desil
 2. Cek Daftar DTKS / DTSN
+3. Penyanggahan Data / Judol
 0. Kembali ke Menu
 
 Ketik *menu* untuk kembali ke menu.`
