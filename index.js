@@ -6,6 +6,7 @@ const {
   kirimMenuPelayanan
 } = require('./menu');
 const { jawabAI, bacaRingkasanPerangkat, bacaRingkasanSinonimKata } = require('./ai');
+const { jawabLLM } = require('./llmfallback');
 
 const statePengguna = {}; // { [pengirim]: { menuAktif: 'utama' | 'surat' | 'dtks' | 'posyandu' | 'pelayanan' | null, langkah?: string | null } }
 const modeBahasa = {};    // { [pengirim]: 'ocu' | 'id' }
@@ -71,45 +72,58 @@ function cariStatusPerangkat(teksBersih) {
   return null;
 }
 
-// Sesuaikan daftar nomor & pesan panduan ini dengan isi menu di ./menu
 const SUB_MENU_AKSI = {
   surat: {
     '1': {
-      langkah: 'surat_domisili',
-      pesan: (ocu) =>
-        ocu
-          ? 'Untuak *Surat Keterangan Domisili*, silakan tulih namo lengkap, NIK, jo alamat dusun. (Ketik *0* untuak baliak ka menu).'
-          : 'Untuk *Surat Keterangan Domisili*, silakan kirim nama lengkap, NIK, dan alamat dusun. (Ketik *0* untuk kembali ke menu).'
-    },
-    '2': {
-      langkah: 'surat_usaha',
-      pesan: (ocu) =>
-        ocu
-          ? 'Untuak *Surat Keterangan Usaha*, silakan tulih namo lengkap, NIK, jo jenis usaho. (Ketik *0* untuak baliak ka menu).'
-          : 'Untuk *Surat Keterangan Usaha*, silakan kirim nama lengkap, NIK, dan jenis usaha. (Ketik *0* untuk kembali ke menu).'
-    },
-    '3': {
       langkah: 'surat_sktm',
       pesan: (ocu) =>
         ocu
-          ? 'Untuak *Surat Keterangan Tidak Mampu (SKTM)*, silakan tulih namo lengkap, NIK, jo keperluan. (Ketik *0* untuak baliak ka menu).'
-          : 'Untuk *Surat Keterangan Tidak Mampu (SKTM)*, silakan kirim nama lengkap, NIK, dan keperluan. (Ketik *0* untuk kembali ke menu).'
+          ? '📄 *Surat SKTM* — Silakan tulih namo lengkap, NIK, alamat dusun, jo keperluan. (Ketik *0* untuak baliak ka menu).'
+          : '📄 *Surat SKTM* — Silakan kirim nama lengkap, NIK, alamat dusun, dan keperluan. (Ketik *0* untuk kembali ke menu).'
+    },
+    '2': {
+      langkah: 'surat_domisili',
+      pesan: (ocu) =>
+        ocu
+          ? '📄 *Surat Domisili* — Silakan tulih namo lengkap, NIK, jo alamat dusun. (Ketik *0* untuak baliak ka menu).'
+          : '📄 *Surat Domisili* — Silakan kirim nama lengkap, NIK, dan alamat dusun. (Ketik *0* untuk kembali ke menu).'
+    },
+    '3': {
+      langkah: 'surat_usaha',
+      pesan: (ocu) =>
+        ocu
+          ? '📄 *Surat Usaha* — Silakan tulih namo lengkap, NIK, alamat dusun, jo jenis usaho. (Ketik *0* untuak baliak ka menu).'
+          : '📄 *Surat Usaha* — Silakan kirim nama lengkap, NIK, alamat dusun, dan jenis usaha. (Ketik *0* untuk kembali ke menu).'
+    },
+    '4': {
+      langkah: 'surat_keterangan',
+      pesan: (ocu) =>
+        ocu
+          ? '📄 *Surat Keterangan* — Silakan tulih namo lengkap, NIK, jo keperluan surat keterangan. (Ketik *0* untuak baliak ka menu).'
+          : '📄 *Surat Keterangan* — Silakan kirim nama lengkap, NIK, dan keperluan surat keterangan. (Ketik *0* untuk kembali ke menu).'
     }
   },
   dtks: {
     '1': {
-      langkah: 'dtks_cek_status',
+      langkah: 'dtks_cek_desil',
       pesan: (ocu) =>
         ocu
-          ? 'Untuak mangcek status *DTKS*, silakan tulih NIK atau namo lengkap warga. (Ketik *0* untuak baliak ka menu).'
-          : 'Untuk mengecek status *DTKS*, silakan kirim NIK atau nama lengkap warga. (Ketik *0* untuk kembali ke menu).'
+          ? '📊 *Cek Desil* — Silakan tulih NIK atau namo lengkap warga untuak pengecekan desil. (Ketik *0* untuak baliak ka menu).'
+          : '📊 *Cek Desil* — Silakan kirim NIK atau nama lengkap warga untuk pengecekan desil. (Ketik *0* untuk kembali ke menu).'
     },
     '2': {
-      langkah: 'dtks_info_bantuan',
+      langkah: 'dtks_cek_daftar',
       pesan: (ocu) =>
         ocu
-          ? 'Informasi program bantuan sosial (PKH/BPNT/dll) sadang diproses. Ketik *0* untuak baliak ka menu utama.'
-          : 'Informasi program bantuan sosial (PKH/BPNT/dll). Ketik *0* untuk kembali ke menu utama.'
+          ? '📊 *Cek Daftar DTKS / DTSN* — Silakan tulih NIK atau namo lengkap warga untuak mangcek daftar DTKS / DTSN. (Ketik *0* untuak baliak ka menu).'
+          : '📊 *Cek Daftar DTKS / DTSN* — Silakan kirim NIK atau nama lengkap warga untuk mengecek daftar DTKS / DTSN. (Ketik *0* untuk kembali ke menu).'
+    },
+    '3': {
+      langkah: 'dtks_penyanggahan_judol',
+      pesan: (ocu) =>
+        ocu
+          ? '📊 *Penyanggahan Data / Judol* — Silakan tulih NIK, namo lengkap, jo keterangan sanggahan data/judol. (Ketik *0* untuak baliak ka menu).'
+          : '📊 *Penyanggahan Data / Judol* — Silakan kirim NIK, nama lengkap, dan keterangan sanggahan data/judol. (Ketik *0* untuk kembali ke menu).'
     }
   },
   posyandu: {
@@ -117,15 +131,15 @@ const SUB_MENU_AKSI = {
       langkah: 'posyandu_jadwal',
       pesan: (ocu) =>
         ocu
-          ? 'Silakan tulih namo dusun (Dusun I–IV) untuak maliek jadwal *Posyandu*. (Ketik *0* untuak baliak ka menu).'
-          : 'Silakan kirim nama dusun (Dusun I–IV) untuk melihat jadwal *Posyandu*. (Ketik *0* untuk kembali ke menu).'
+          ? '👶 *Jadwal Posyandu* — Silakan tulih namo dusun (Ujung Padang, Dusun I–IV, atau Santul) untuak maliek jadwal Posyandu. (Ketik *0* untuak baliak ka menu).'
+          : '👶 *Jadwal Posyandu* — Silakan kirim nama dusun (Ujung Padang, Dusun I–IV, atau Santul) untuk melihat jadwal Posyandu. (Ketik *0* untuk kembali ke menu).'
     },
     '2': {
-      langkah: 'posyandu_layanan',
+      langkah: 'posyandu_cek_gizi_anak',
       pesan: (ocu) =>
         ocu
-          ? 'Layanan *Posyandu* maliputi penimbangan balita, imunisasi, jo kesehatan ibu hamil. Ketik *0* untuak baliak ka menu.'
-          : 'Layanan *Posyandu* meliputi penimbangan balita, imunisasi, dan kesehatan ibu hamil. Ketik *0* untuk kembali ke menu.'
+          ? '👶 *Cek Gizi Anak* — Silakan tulih namo anak, usia, dusun, jo keluhan/informasi gizi nan nak ditanyokan. (Ketik *0* untuak baliak ka menu).'
+          : '👶 *Cek Gizi Anak* — Silakan kirim nama anak, usia, dusun, dan informasi/pertanyaan cek gizi anak. (Ketik *0* untuk kembali ke menu).'
     }
   },
   pelayanan: {
@@ -133,15 +147,22 @@ const SUB_MENU_AKSI = {
       langkah: 'pelayanan_jam_kantor',
       pesan: (ocu) =>
         ocu
-          ? 'Jam pelayanan kantor desa bukak pado hari karajo. Ketik *0* untuak baliak ka menu utama.'
-          : 'Jam pelayanan kantor desa buka pada hari kerja. Ketik *0* untuk kembali ke menu utama.'
+          ? '🏛️ *Jam Pelayanan Kantor* — Pelayanan kantor desa bukak pado hari karajo. Ketik *0* untuak baliak ka menu.'
+          : '🏛️ *Jam Pelayanan Kantor* — Pelayanan kantor desa buka pada hari kerja. Ketik *0* untuk kembali ke menu.'
     },
     '2': {
-      langkah: 'pelayanan_pengaduan',
+      langkah: 'pelayanan_lapor_pengaduan',
       pesan: (ocu) =>
         ocu
-          ? 'Silakan tulih uraian pengaduan atau masukan warga secara jaleh. (Ketik *0* untuak baliak ka menu).'
-          : 'Silakan tulis uraian pengaduan atau masukan warga secara jelas. (Ketik *0* untuk kembali ke menu).'
+          ? '🏛️ *Lapor / Pengaduan* — Silakan tulih uraian laporan atau pengaduan warga beserta lokasi dusunnyo. (Ketik *0* untuak baliak ka menu).'
+          : '🏛️ *Lapor / Pengaduan* — Silakan tulis uraian laporan atau pengaduan warga beserta lokasi dusunnya. (Ketik *0* untuk kembali ke menu).'
+    },
+    '3': {
+      langkah: 'pelayanan_tanya_info_desa',
+      pesan: (ocu) =>
+        ocu
+          ? '🏛️ *Tanya Pelayanan / Info Desa* — Silakan tulih pertanyaan tantang pelayanan atau informasi Desa Sungai Jalau. (Ketik *0* untuak baliak ka menu).'
+          : '🏛️ *Tanya Pelayanan / Info Desa* — Silakan tulis pertanyaan mengenai pelayanan atau informasi Desa Sungai Jalau. (Ketik *0* untuk kembali ke menu).'
     }
   }
 };
@@ -163,6 +184,19 @@ async function tanganiPilihanSubMenu(pengirim, menuAktif, teksLower, kirimPesan,
   const teksBalasan = typeof aksi.pesan === 'function' ? aksi.pesan(gunakanOcu) : aksi.pesan;
   await kirimPesan(pengirim, teksBalasan);
   return true;
+}
+
+async function prosesJawabanAI(pengirim, teksBersih, namaWarga) {
+  try {
+    const balasanAI = await jawabAI(pengirim, teksBersih, namaWarga);
+    if (balasanAI && !balasanAI.includes('mengalami gangguan sementara')) {
+      return balasanAI;
+    }
+    return await jawabLLM(pengirim, teksBersih);
+  } catch (err) {
+    console.log('Fallback ke jawabLLM karena error jawabAI:', err.message);
+    return await jawabLLM(pengirim, teksBersih);
+  }
 }
 
 async function tanganiPesanMasuk(pengirim, teksMasuk, kirimPesan, namaWarga = null) {
@@ -228,9 +262,9 @@ async function tanganiPesanMasuk(pengirim, teksMasuk, kirimPesan, namaWarga = nu
     return;
   }
 
-  // 5. Teruskan ke AI untuk pertanyaan/klarifikasi typo (tanpa memanggil kirimMenu)
-  const balasanAI = await jawabAI(pengirim, teksBersih, namaWarga);
-  await kirimPesan(pengirim, balasanAI);
+  // 5. Teruskan ke AI (dengan cadangan jawabLLM bila jawabAI error/gangguan)
+  const balasanFinal = await prosesJawabanAI(pengirim, teksBersih, namaWarga);
+  await kirimPesan(pengirim, balasanFinal);
 }
 
 module.exports = {
