@@ -2,100 +2,99 @@
   "kades": {
     "jabatan": "Kepala Desa Sungai Jalau",
     "nama": "Nirwan Amiruddin",
-    "status": "di kantor",
-    "keterangan": "Lagi Melaksanakan Ibadah Umrah, InsyaAllah Kembali Ke Tanah Air Hari Kamis (Besok Pagi)",
+    "status": "tidak di kantor",
+    "keterangan": "Sedang melaksanakan ibadah umrah; insyaAllah kembali ke tanah air hari Kamis (besok pagi).",
     "diperbarui": "2026-12-09 11:41"
   },
   "sekdes": {
     "jabatan": "Sekretaris Desa (Sekdes)",
     "nama": "Suryadi",
     "status": "di kantor",
-    "keterangan": "Standby pelayanan di ruangannya atau gak lagi duel pingpong sama pak komar",
+    "keterangan": "Standby pelayanan di ruangannya atau lagi duel pingpong sama Pak Komar.",
     "diperbarui": "2026-12-09 11:41"
   },
   "kasi_pelayanan": {
     "jabatan": "Kasi Pelayanan",
     "nama": "Anreanura",
     "status": "di kantor",
-    "keterangan": "Melayani urusan pelayanan masyarakat",
+    "keterangan": "Melayani urusan pelayanan masyarakat.",
     "diperbarui": "2026-12-09 11:41"
   },
   "kasi_pemerintahan": {
     "jabatan": "Kasi Pemerintahan",
     "nama": "Patmawati",
     "status": "di kantor",
-    "keterangan": "Melayani urusan pemerintahan desa",
+    "keterangan": "Melayani urusan pemerintahan desa.",
     "diperbarui": "2026-12-09 11:41"
   },
   "operator": {
-    "jabatan": "Operator DTKS / DTSN",
-    "jabatan": "Kasi Kesejahteraan
+    "jabatan": "Operator DTKS / DTSN & Kasi Kesejahteraan",
     "nama": "Adri Saputra",
     "status": "di kantor",
-    "keterangan": "Menangani pengecekan desil, DTSN, dan pembaruan data",
+    "keterangan": "Menangani pengecekan desil, DTSN, dan pembaruan data.",
     "diperbarui": "2026-12-09 11:41"
   },
   "kadus_ujung_padang": {
     "jabatan": "Kepala Dusun (Kadus) Ujung Padang",
     "nama": "Kamaruddin",
     "status": "di kantor",
-    "keterangan": "Koordinasi kewilayahan Dusun Ujung Padang",
+    "keterangan": "Koordinasi kewilayahan Dusun Ujung Padang.",
     "diperbarui": "2026-12-09 11:41"
   },
   "kadus_1": {
     "jabatan": "Kadus I Balai Jering",
     "nama": "Adar Ahmadi",
     "status": "di kantor",
-    "keterangan": "Koordinasi kewilayahan Dusun I Balai Jering",
+    "keterangan": "Koordinasi kewilayahan Dusun I Balai Jering.",
     "diperbarui": "2026-12-09 11:41"
   },
   "kadus_2": {
     "jabatan": "Kadus II Balai Jering",
     "nama": "Irwansyah",
     "status": "di kantor",
-    "keterangan": "Koordinasi kewilayahan Dusun II Balai Jering",
+    "keterangan": "Koordinasi kewilayahan Dusun II Balai Jering.",
     "diperbarui": "2026-12-09 11:41"
   },
   "kadus_3": {
     "jabatan": "Kadus III Balai Jering",
     "nama": "Sri Ayu Amelia",
-    "status": "ntahlah tanya aja sama abangnya kadus I Balai jering",
-    "keterangan": "Koordinasi kewilayahan Dusun III Balai Jering",
+    "status": "belum terkonfirmasi",
+    "keterangan": "Koordinasi kewilayahan Dusun III Balai Jering (bisa ditanyakan ke Kadus I Balai Jering).",
     "diperbarui": "2026-12-09 11:41"
   },
   "kadus_4": {
     "jabatan": "Kadus IV Balai Jering",
     "nama": "Badri",
-    "status": "ntahlah biasanya masuk hari senin sama kamis aja kalau hari lainnya hanya dia dan Tuhan yang tahu",
-    "keterangan": "Koordinasi kewilayahan Dusun IV Balai Jering",
+    "status": "belum terkonfirmasi",
+    "keterangan": "Koordinasi kewilayahan Dusun IV Balai Jering (biasanya masuk Senin dan Kamis).",
     "diperbarui": "2026-12-09 11:41"
   },
   "kadus_santul": {
     "jabatan": "Kadus Santul",
     "nama": "Hendri",
-    "status": "lagi masak MBG",
-    "keterangan": "Koordinasi kewilayahan Dusun Santul",
+    "status": "di luar kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun Santul (sedang masak MBG).",
     "diperbarui": "2026-12-09 11:41"
   },
   "kaur_umum": {
     "jabatan": "Kaur Umum",
     "nama": "Mutia Rahmatul Wirta",
     "status": "di kantor",
-    "keterangan": "Menangani urusan umum dan administrasi kantor",
+    "keterangan": "Menangani urusan umum dan administrasi kantor.",
     "diperbarui": "2026-12-09 11:41"
   },
   "bendahara": {
     "jabatan": "Bendahara (Bukben)",
     "nama": "Arista Arifiani",
     "status": "di kantor",
-    "keterangan": "Menangani keuangan dan pembendaharaan desa",
+    "keterangan": "Menangani keuangan dan pembendaharaan desa.",
     "diperbarui": "2026-12-09 11:41"
   },
   "staf": {
     "jabatan": "Staf Kantor Desa",
     "nama": "Kikon (Riskon Saleh)",
     "status": "di kantor",
-    "keterangan": "Melayani warga pada jam kerja kantor desa",
+    "keterangan": "Melayani warga pada jam kerja kantor desa.",
     "diperbarui": "2026-12-09 11:41"
   }
 }
