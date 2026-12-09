@@ -74,6 +74,9 @@ ujuong padang (up) = ujung padang
 sontue = santul
 bakuong = dusun 4
 dusun IV = dusun 4 (dusun empat)
+kapalo = Kepala
+iduik = hidup
+
 
 
 
