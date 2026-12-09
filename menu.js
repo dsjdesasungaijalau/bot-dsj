@@ -19,16 +19,15 @@ async function kirimMenu(pengirim, kirimPesan, options = {}) {
     await kirimPesan(
       pengirim,
       `Assalamualaikum 🙏
-Selamat datang di *Digital Sungai Jalau*
+*Digital Sungai Jalau*
 Ado nan bisa awak bantu?
 
-1. 📄 SURAT MENYURAT
-2. 📊 DTKS / DTSN
-3. 👶 POSYANDU
-4. 🏛️ PELAYANAN & PENGADUAN
+1. Surat Menyurat
+2. DTKS / DTSN
+3. Posyandu
+4. Pelayanan & Pengaduan
 
-Cubo ketik angkonyo se yo.
-Contoh: ketik *1* untuak SURAT MENYURAT`
+Ketik *menu* kapan saja untuak kembali ka menu.`
     );
     return;
   }
@@ -36,16 +35,15 @@ Contoh: ketik *1* untuak SURAT MENYURAT`
   await kirimPesan(
     pengirim,
     `Assalamualaikum 🙏
-Selamat datang di *Digital Sungai Jalau*
+*Digital Sungai Jalau*
 Ada yang bisa kami bantu?
 
-1. 📄 SURAT MENYURAT
-2. 📊 DTKS / DTSN
-3. 👶 POSYANDU
-4. 🏛️ PELAYANAN & PENGADUAN
+1. Surat Menyurat
+2. DTKS / DTSN
+3. Posyandu
+4. Pelayanan & Pengaduan
 
-Silakan ketik nomor pilihan menu.
-Contoh: ketik *1* untuk SURAT MENYURAT`
+Ketik *menu* kapan saja untuk kembali ke menu.`
   );
 }
 
@@ -55,23 +53,21 @@ async function kirimMenuSurat(pengirim, kirimPesan, options = {}) {
     pengirim,
     gunakanOcu
       ? `📄 *MENU SURAT*
-
 1. Surat SKTM
 2. Surat Domisili
 3. Surat Usaha
 4. Surat Keterangan
-0. Kembali
+0. Kembali ke Menu
 
-Cubo ketik angkonyo se yo.`
+Ketik *menu* untuak kembali ka menu.`
       : `📄 *MENU SURAT*
-
 1. Surat SKTM
 2. Surat Domisili
 3. Surat Usaha
 4. Surat Keterangan
-0. Kembali
+0. Kembali ke Menu
 
-Silakan ketik nomor pilihan menu.`
+Ketik *menu* untuk kembali ke menu.`
   );
 }
 
@@ -81,19 +77,17 @@ async function kirimMenuDTKS(pengirim, kirimPesan, options = {}) {
     pengirim,
     gunakanOcu
       ? `📊 *MENU DTKS / DTSN*
-
 1. Cek Desil
 2. Cek Daftar DTKS / DTSN
-0. Kembali
+0. Kembali ke Menu
 
-Cubo ketik angkonyo se yo.`
+Ketik *menu* untuak kembali ka menu.`
       : `📊 *MENU DTKS / DTSN*
-
 1. Cek Desil
 2. Cek Daftar DTKS / DTSN
-0. Kembali
+0. Kembali ke Menu
 
-Silakan ketik nomor pilihan menu.`
+Ketik *menu* untuk kembali ke menu.`
   );
 }
 
@@ -103,19 +97,17 @@ async function kirimMenuPosyandu(pengirim, kirimPesan, options = {}) {
     pengirim,
     gunakanOcu
       ? `👶 *MENU POSYANDU*
-
 1. Jadwal Posyandu
 2. Cek Gizi Anak
-0. Kembali
+0. Kembali ke Menu
 
-Cubo ketik angkonyo se yo.`
+Ketik *menu* untuak kembali ka menu.`
       : `👶 *MENU POSYANDU*
-
 1. Jadwal Posyandu
 2. Cek Gizi Anak
-0. Kembali
+0. Kembali ke Menu
 
-Silakan ketik nomor pilihan menu.`
+Ketik *menu* untuk kembali ke menu.`
   );
 }
 
@@ -125,21 +117,19 @@ async function kirimMenuPelayanan(pengirim, kirimPesan, options = {}) {
     pengirim,
     gunakanOcu
       ? `🏛️ *MENU PELAYANAN DESA*
-
 1. Jam Pelayanan Kantor
 2. Lapor / Pengaduan
 3. Tanya Pelayanan / Info Desa
-0. Kembali
+0. Kembali ke Menu
 
-Cubo ketik angkonyo se yo.`
+Ketik *menu* untuak kembali ka menu.`
       : `🏛️ *MENU PELAYANAN DESA*
-
 1. Jam Pelayanan Kantor
 2. Lapor / Pengaduan
 3. Tanya Pelayanan / Info Desa
-0. Kembali
+0. Kembali ke Menu
 
-Silakan ketik nomor pilihan menu.`
+Ketik *menu* untuk kembali ke menu.`
   );
 }
 
