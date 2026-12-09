@@ -13,6 +13,19 @@ const pesanDiproses = new Set();
 
 const kataOcu = ['awak', 'ado', 'nan', 'untuak', 'ka', 'cubo', 'nak', 'lai', 'indak', 'bilo', 'dimano'];
 
+function escapeRegex(teks) {
+  return String(teks).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function cocokkanKataUtuh(teksBaris, kueri) {
+  const q = String(kueri || '').trim().toLowerCase();
+  if (!q) return false;
+
+  // Cocokkan sebagai kata atau frasa utuh, bukan potongan kata (misalnya "adri" tidak cocok ke "badri")
+  const pola = new RegExp(`(^|[^a-z0-9])${escapeRegex(q)}([^a-z0-9]|$)`, 'i');
+  return pola.test(String(teksBaris || '').toLowerCase());
+}
+
 function tandaiPesanDiproses(kunci) {
   if (pesanDiproses.has(kunci)) return true;
   pesanDiproses.add(kunci);
@@ -34,7 +47,7 @@ function cariStatusPerangkat(teksBersih) {
   const q = String(teksBersih || '').trim().toLowerCase();
   if (!q) return null;
 
-  // Normalisasi variasi angka Romawi / digit pada Dusun
+  // Normalisasi variasi angka Romawi / digit pada Dusun dan typo nama umum
   const qNorm = q
     .replace(/\bdusun\s+1\b/g, 'dusun i')
     .replace(/\bdusun\s+2\b/g, 'dusun ii')
@@ -45,9 +58,13 @@ function cariStatusPerangkat(teksBersih) {
   const ringkasan = bacaRingkasanPerangkat();
   if (!ringkasan) return null;
 
-  const baris = ringkasan.split('\n');
-  for (const b of baris) {
-    if (b.toLowerCase().includes(q) || b.toLowerCase().includes(qNorm)) {
+  const barisList = ringkasan
+    .split('\n')
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  for (const b of barisList) {
+    if (cocokkanKataUtuh(b, q) || (qNorm !== q && cocokkanKataUtuh(b, qNorm))) {
       return b;
     }
   }
