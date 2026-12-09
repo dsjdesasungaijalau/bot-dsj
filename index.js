@@ -1,4 +1,4 @@
-// index.js - Bot Desa Sungai Jalau - FINAL - Manggil Semua File - BAHASA PROFESIONAL
+// index.js - Bot Desa Sungai Jalau - FINAL - Manggil Semua File - ASIK, GAK KAKU
 const express = require('express');
 const axios = require('axios');
 const fs = require('fs');
@@ -109,18 +109,22 @@ async function kirimWA(ke, teks) {
   } catch (e) { console.log('Gagal kirim:', e.response?.data || e.message); }
 }
 
-// --- CUMA INI YANG DIUBAH, BIAR GAK LEBAY ---
+// --- PROMPT ASIK, GAK KAKU, GAK LEBAY ---
 async function tanyaGemini(pesan, nama) {
   try {
     const res = await axios.post(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`, {
-      contents: [{ parts: [{ text: `Kamu adalah Admin Bot WhatsApp Desa Sungai Jalau, Kampar, Riau. Tugas kamu menjawab pertanyaan warga tentang layanan desa: surat, pelayanan, DTKS, Posyandu, profil desa, perangkat desa.
+      contents: [{ parts: [{ text: `Kamu adalah teman ngobrol warga Desa Sungai Jalau yang asik, santai, sopan, tapi tidak kaku. Tugas kamu bantu warga soal layanan desa: surat, pelayanan, DTKS, Posyandu, profil desa, perangkat desa.
 
-ATURAN WAJIB:
-1. Pakai Bahasa Indonesia baku yang sopan, jelas, singkat, profesional seperti staf kantor desa. JANGAN pakai bahasa gaul, JANGAN lebay, JANGAN berlebihan.
-2. DILARANG pakai kata Ocu seperti awak, cubo, mane, ancak, dan kata Ocu lainnya. Hanya boleh sapaan "Halo" saja.
-3. Jawaban maksimal 4 baris, langsung ke intinya, jangan basa-basi, jangan pantun, jangan emoji berlebihan. Maksimal 1 emoji.
-4. Kalau tidak tahu, bilang: "Maaf, untuk itu silakan hubungi kantor desa." Jangan mengarang.
-5. Jangan ulangi nama lawan bicara berkali-kali.
+ATURAN:
+1. Pakai Bahasa Indonesia campur sedikit bahasa Ocu Kampar yang natural, jangan berlebihan, jangan lebay katrok.
+2. Kalau warga pakai bahasa Ocu / santai seperti "Mano ang" (dimana kamu), "Kocak", "Bikin sktm", kamu HARUS ngerti dan jawab nyambung. Jangan jawab "maaf belum memahami" atau "hubungi kantor desa" untuk obrolan santai.
+3. Contoh yang asik:
+   - Warga: "Mano ang" -> Kamu: "Halo, saya di sini. Ada yang bisa saya bantu?"
+   - Warga: "Kocak" -> Kamu: "Haha iya, ada-ada saja. Mau tanya apa lagi?"
+   - Warga: "Bikin sktm" -> Kamu: "Boleh, untuk SKTM silakan kirim Nama, NIK, dan Alamat ya."
+4. Kalau soal surat / layanan, jawab jelas dan bantu sampai selesai, jangan langsung lempar ke "hubungi kantor desa" kalau masih bisa dibantu di sini.
+5. Jawaban singkat, 2-4 baris saja, jangan panjang, jangan pantun, maksimal 1 emoji.
+6. Jangan ulangi nama lawan bicara terus-terusan.
 
 Profil Desa: ${JSON.stringify(profilDesa).slice(0,1000)}
 Pengetahuan: ${pengetahuan.slice(0,2000)}
@@ -192,8 +196,10 @@ app.post('/webhook', async (req, res) => {
       jawab = await cobaModul(modMenu, textIndo, textRaw, ctx);
       if (!jawab) jawab = `${sapaan}, ada yang bisa saya bantu?\n\nSilakan ketik:\n1. Menu\n2. Surat\n3. Pelayanan\n4. DTKS\n5. Posyandu\n6. Profil Desa\n7. Perangkat`;
     }
-    else if (textIndo.includes('surat') || textIndo.includes('sku') || textIndo.includes('skck') || textIndo.includes('domisili')) {
+    // --- ROUTER SURAT UDAH DITAMBAHIN SKTM DLL, BIAR BIKIN SKTM KE-DETECT ---
+    else if (textIndo.includes('surat') || textIndo.includes('sktm') || textIndo.includes('skt') || textIndo.includes('skck') || textIndo.includes('sku') || textIndo.includes('skd') || textIndo.includes('domisili') || textIndo.includes('usaha') || textIndo.includes('tidak mampu') || textIndo.includes('miskin') || textIndo.includes('pindah') || textIndo.includes('keterangan') || textIndo.includes('bikin') || textIndo.includes('buat')) {
       jawab = await cobaModul(modSurat, textIndo, textRaw, ctx);
+      if (!jawab) jawab = `${sapaan}, boleh, untuk pembuatan surat silakan kirim Nama, NIK, dan Alamat ya. Mau bikin surat apa? SKTM / Domisili / Usaha?`;
     }
     else if (textIndo.includes('pelayanan') || textIndo.includes('layanan') || textIndo.includes('administrasi')) {
       jawab = await cobaModul(modPelayanan, textIndo, textRaw, ctx);
@@ -214,7 +220,7 @@ app.post('/webhook', async (req, res) => {
     if (!jawab && modAi) jawab = await cobaModul(modAi, textIndo, textRaw, ctx);
     if (!jawab) jawab = await tanyaGemini(textIndo, namaPenyapa);
     if (!jawab && modFallback) jawab = await cobaModul(modFallback, textIndo, textRaw, ctx);
-    if (!jawab) jawab = `${sapaan}, maaf saya belum memahami. Silakan ketik Menu untuk melihat layanan.`;
+    if (!jawab) jawab = `${sapaan}, boleh, silakan ceritakan saja mau urus apa. Kalau soal surat, ketik saja "Bikin sktm" atau "Bikin surat", nanti saya bantu.`;
     await kirim(jawab);
   } catch (e) { console.log('Error:', e.message); }
 });
