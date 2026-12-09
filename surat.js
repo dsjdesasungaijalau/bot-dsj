@@ -11,9 +11,23 @@ function bacaKamusOcu() {
   }
 }
 
+function ekstrakNIK16(teks) {
+  const cocok = String(teks || '').match(/\b\d{16}\b/);
+  return cocok ? cocok[0] : null;
+}
+
+function terlihatSepertiPertanyaan(teks) {
+  const s = String(teks || '').trim().toLowerCase();
+  if (!s) return false;
+  if (s.includes('?')) return true;
+  return /\b(apa|apo|siapa|siapo|kapan|kpn|dimana|dimano|bagaimana|gimana|cakmano|syarat|berapa|bara|kenapa|ngapo)\b/i.test(s);
+}
+
 async function kirimMenuSurat(pengirim, kirimPesan) {
   bacaKamusOcu();
-  await kirimPesan(pengirim, `📄 *MENU SURAT DESA SUNGAI JALAU*
+  await kirimPesan(
+    pengirim,
+    `📄 *MENU SURAT DESA SUNGAI JALAU*
 
 1. Surat Keterangan Tidak Mampu (SKTM)
 2. Surat Keterangan Domisili
@@ -21,7 +35,8 @@ async function kirimMenuSurat(pengirim, kirimPesan) {
 4. Surat Lainnya
 0. Kembali ke Menu Utama
 
-Cubo ketik angkonyo se yo.`);
+Silakan ketik nomor pilihan menu.`
+  );
 }
 
 async function handleSurat(pengirim, teks, state, kirimPesan, NO_BOS, NO_KANTOR, kirimMenuUtama) {
@@ -42,54 +57,78 @@ async function handleSurat(pengirim, teks, state, kirimPesan, NO_BOS, NO_KANTOR,
   if (s.menu === 'surat') {
     if (bersih === '1') {
       state[pengirim] = { menu: 'surat_sktm' };
-      await kirimPesan(pengirim, `📄 *SURAT KETERANGAN TIDAK MAMPU (SKTM)*
+      await kirimPesan(
+        pengirim,
+        `📄 *SURAT KETERANGAN TIDAK MAMPU (SKTM)*
 
-Ketik Namo + NIK + Kaparluan yo.
+Ketik Nama + NIK (16 digit) + Keperluan.
 Contoh:
-Budi 1234567890123456 Untuak sakolah anak
+Budi 1234567890123456 Untuk sekolah anak
 
-Nanti awak taruihkan ka Kantor Desa. Ketik *0* kalau nak batal.`);
+Data akan diteruskan ke Kantor Desa. Ketik *0* untuk batal.`
+      );
       return;
     }
     if (bersih === '2') {
       state[pengirim] = { menu: 'surat_domisili' };
-      await kirimPesan(pengirim, `📄 *SURAT KETERANGAN DOMISILI*
+      await kirimPesan(
+        pengirim,
+        `📄 *SURAT KETERANGAN DOMISILI*
 
-Ketik Namo + NIK + Alamat Langkok yo.
+Ketik Nama + NIK (16 digit) + Alamat Lengkap.
 Contoh:
 Budi 1234567890123456 Dusun 1 Sungai Jalau
 
-Nanti awak taruihkan ka Kantor Desa. Ketik *0* kalau nak batal.`);
+Data akan diteruskan ke Kantor Desa. Ketik *0* untuk batal.`
+      );
       return;
     }
     if (bersih === '3') {
       state[pengirim] = { menu: 'surat_usaha' };
-      await kirimPesan(pengirim, `📄 *SURAT KETERANGAN USAHA*
+      await kirimPesan(
+        pengirim,
+        `📄 *SURAT KETERANGAN USAHA*
 
-Ketik Namo + NIK + Janih Usaho yo.
+Ketik Nama + NIK (16 digit) + Jenis Usaha.
 Contoh:
 Budi 1234567890123456 Warung Sembako
 
-Nanti awak taruihkan ka Kantor Desa. Ketik *0* kalau nak batal.`);
+Data akan diteruskan ke Kantor Desa. Ketik *0* untuk batal.`
+      );
       return;
     }
     if (bersih === '4') {
       state[pengirim] = { menu: 'surat_lainnya' };
-      await kirimPesan(pengirim, `📄 *SURAT LAINNYA*
+      await kirimPesan(
+        pengirim,
+        `📄 *SURAT LAINNYA*
 
-Ketik Namo + NIK + Janih Surek Nan Dibutuhkan yo.
+Ketik Nama + NIK (16 digit) + Jenis Surat yang Dibutuhkan.
 Contoh:
-Budi 1234567890123456 Surek Panganta Nikah
+Budi 1234567890123456 Surat Pengantar Nikah
 
-Nanti awak taruihkan ka Kantor Desa. Ketik *0* kalau nak batal.`);
+Data akan diteruskan ke Kantor Desa. Ketik *0* untuk batal.`
+      );
       return;
     }
     await kirimMenuSurat(pengirim, kirimPesan);
     return;
   }
 
-  // Lagi isi semua jenis surat - format sama, diteruskan ke kantor
+  // Lagi isi semua jenis surat - wajib mengandung NIK 16 digit agar kalimat tanya/acak tidak terkirim
   if (['surat_sktm', 'surat_domisili', 'surat_usaha', 'surat_lainnya'].includes(s.menu)) {
+    const nik16 = ekstrakNIK16(bersih);
+    if (!nik16) {
+      const catatanTanya = terlihatSepertiPertanyaan(bersih)
+        ? 'Untuk pertanyaan umum, silakan ketik *0* lalu ajukan pertanyaan di menu utama. '
+        : '';
+      await kirimPesan(
+        pengirim,
+        `${catatanTanya}Mohon sertakan *16 digit NIK* yang valid sesuai format (contoh: Budi 1234567890123456 Keperluan), atau ketik *0* untuk kembali.`
+      );
+      return;
+    }
+
     let jenis = 'SURAT';
     if (s.menu === 'surat_sktm') jenis = 'SKTM';
     if (s.menu === 'surat_domisili') jenis = 'DOMISILI';
@@ -98,10 +137,13 @@ Nanti awak taruihkan ka Kantor Desa. Ketik *0* kalau nak batal.`);
 
     if (NO_BOS) await kirimPesan(NO_BOS, `LAPORAN ${jenis} dari ${pengirim}: ${bersih}`);
     if (NO_KANTOR) await kirimPesan(NO_KANTOR, `LAPORAN ${jenis} dari ${pengirim}: ${bersih}`);
-    await kirimPesan(pengirim, `Siap, pangajuan ${jenis} alah awak taruihkan ka Kantor Desa.
+    await kirimPesan(
+      pengirim,
+      `Pengajuan ${jenis} telah diteruskan ke Kantor Desa.
 Data: ${bersih}
 
-Pihak kantor akan manghubungi untuak pangambilan sureknyo yo. Ketik *0* untuak maliek menu lai.`);
+Pihak kantor akan menghubungi untuk proses selanjutnya. Ketik *0* untuk melihat menu utama.`
+    );
     state[pengirim] = { menu: 'utama' };
     return;
   }
