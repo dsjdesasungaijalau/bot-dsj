@@ -13,7 +13,7 @@ function bacaKamusOcu() {
 
 async function kirimMenu(pengirim, kirimPesan, options = {}) {
   const kamusOcu = bacaKamusOcu();
-  const gunakanOcu = Boolean(options && options.gunakanOcu);
+  const gunakanOcu = Boolean(options && options.gunakanOcu && kamusOcu !== undefined);
 
   if (gunakanOcu) {
     await kirimPesan(
