@@ -8,10 +8,17 @@ const PENGETAHUAN_PATH = path.join(__dirname, 'pengetahuan.txt');
 const KAMUS_OCU_PATH = path.join(__dirname, 'kamusocu.txt');
 const NAMA_NOMOR_PATH = path.join(__dirname, 'nama_nomor.json');
 const PERANGKAT_PATH = path.join(__dirname, 'perangkat.json');
+const STATUS_PERANGKAT_PATH = path.join(__dirname, 'status_perangkat.json');
 
-// Riwayat percakapan per nomor pengirim (maksimal 6 pesan terakhir)
 const riwayatChat = {};
 const MAKS_RIWAYAT = 6;
+
+function bersihkanSapaanBot(teks) {
+  if (!teks || typeof teks !== 'string') return teks;
+  return teks.replace(/\bang\b/gi, (match) =>
+    match[0] === match[0].toUpperCase() ? 'Anda' : 'anda'
+  );
+}
 
 function bacaFileTeks(filePath, label) {
   try {
@@ -26,28 +33,37 @@ function bacaFileTeks(filePath, label) {
   }
 }
 
-function bacaRingkasanPerangkat() {
-  try {
-    if (!fs.existsSync(PERANGKAT_PATH)) return '';
-    const isi = fs.readFileSync(PERANGKAT_PATH, 'utf8').trim();
-    if (!isi) return '';
-    const data = JSON.parse(isi);
-    const entries = Object.entries(data);
-    if (entries.length === 0) return '';
-    return entries
-      .map(([key, item]) => {
-        const jabatan = item.jabatan || key;
-        const nama = item.nama ? ` (${item.nama})` : '';
-        const status = item.status || 'belum tercatat';
-        const ket = item.keterangan ? ` - ${item.keterangan}` : '';
-        const upd = item.diperbarui ? ` [update: ${item.diperbarui}]` : '';
-        return `- ${jabatan}${nama}: ${status}${ket}${upd}`;
-      })
-      .join('\n');
-  } catch (e) {
-    console.log('GAGAL BACA perangkat.json:', e.message);
-    return '';
+function bacaRingkasanPerangkat(customPath = null) {
+  const kandidatPaths = [
+    customPath,
+    STATUS_PERANGKAT_PATH,
+    PERANGKAT_PATH
+  ].filter(Boolean);
+
+  for (const p of kandidatPaths) {
+    try {
+      if (!fs.existsSync(p)) continue;
+      const isi = fs.readFileSync(p, 'utf8').trim();
+      if (!isi) continue;
+      const data = JSON.parse(isi);
+      const entries = Object.entries(data);
+      if (entries.length === 0) continue;
+
+      return entries
+        .map(([key, item]) => {
+          const jabatan = item.jabatan || key;
+          const nama = item.nama ? ` (${item.nama})` : '';
+          const status = item.status || 'belum tercatat';
+          const ket = item.keterangan ? ` - ${item.keterangan}` : '';
+          const upd = item.diperbarui ? ` [update: ${item.diperbarui}]` : '';
+          return `- ${jabatan}${nama}: ${status}${ket}${upd}`;
+        })
+        .join('\n');
+    } catch (e) {
+      console.log(`GAGAL BACA ${path.basename(p)}:`, e.message);
+    }
   }
+  return '';
 }
 
 function cariNamaWarga(pengirim, namaWarga) {
@@ -80,7 +96,7 @@ function simpanRiwayat(pengirim, role, teks) {
   }
 }
 
-async function jawabAI(pengirim, pesan, namaWarga = null) {
+async function jawabAI(pengirim, pesan, namaWarga = null, opts = {}) {
   const teksPesan = (pesan || '').trim();
   if (!teksPesan) {
     return 'Cubo ketik-an apo nan nak ditanyokan tantang layanan Kantor Desa Sungai Jalau.';
@@ -91,9 +107,9 @@ async function jawabAI(pengirim, pesan, namaWarga = null) {
     return 'Maaf yo, awak sadang sibuk sabanta. Cubo ulangi pelan-pelan apo nan nak diuruih, nanti awak taruihkan ka Kantor.';
   }
 
-  const pengetahuan = bacaFileTeks(PENGETAHUAN_PATH, 'pengetahuan.txt');
-  const kamusOcu = bacaFileTeks(KAMUS_OCU_PATH, 'kamusocu.txt');
-  const dataPerangkat = bacaRingkasanPerangkat();
+  const pengetahuan = bacaFileTeks(opts.pengetahuanPath || PENGETAHUAN_PATH, 'pengetahuan.txt');
+  const kamusOcu = bacaFileTeks(opts.kamusOcuPath || KAMUS_OCU_PATH, 'kamusocu.txt');
+  const dataPerangkat = bacaRingkasanPerangkat(opts.statusPerangkatPath || null);
   const namaTerdaftar = cariNamaWarga(pengirim, namaWarga);
   const modelAktif = (process.env.GEMINI_MODEL || GEMINI_MODEL).trim();
 
@@ -147,15 +163,16 @@ async function jawabAI(pengirim, pesan, namaWarga = null) {
       }
     );
 
-    const jawaban = res.data?.candidates?.[0]?.content?.parts
+    const rawJawaban = res.data?.candidates?.[0]?.content?.parts
       ?.map((p) => p.text || '')
       .join('')
       .trim();
 
-    if (!jawaban) {
+    if (!rawJawaban) {
       throw new Error('Respons Gemini kosong');
     }
 
+    const jawaban = bersihkanSapaanBot(rawJawaban);
     simpanRiwayat(pengirim, 'user', teksPesan);
     simpanRiwayat(pengirim, 'model', jawaban);
 
@@ -167,4 +184,21 @@ async function jawabAI(pengirim, pesan, namaWarga = null) {
   }
 }
 
-module.exports = { jawabAI };
+async function prosesPesan(payload = {}) {
+  const {
+    pengirim,
+    teks,
+    namaWarga = null,
+    pengetahuanPath,
+    kamusOcuPath,
+    statusPerangkatPath
+  } = payload;
+
+  return await jawabAI(pengirim, teks, namaWarga, {
+    pengetahuanPath,
+    kamusOcuPath,
+    statusPerangkatPath
+  });
+}
+
+module.exports = { jawabAI, prosesPesan };
