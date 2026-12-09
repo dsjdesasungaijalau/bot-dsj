@@ -1,0 +1,98 @@
+{
+  "profil_desa": {
+    "nama_desa": "Desa Sungai Jalau",
+    "kecamatan": "Kampar Utara",
+    "kabupaten": "Kampar",
+    "provinsi": "Riau",
+    "kepala_desa": "Nirwan Amiruddin",
+    "sekretaris_desa": "Suryadi",
+    "jumlah_dusun": "6 Dusun (Dusun I-IV Balai Jering / Balai Joyong, Ujung Padang, Santul)",
+    "jumlah_penduduk": "...",
+    "jumlah_kk": "...",
+    "jumlah_rt": "...",
+    "jumlah_rw": "...",
+    "luas_wilayah": "...",
+    "layanan_utama": "Surat Menyurat, DTKS / DTSN, Posyandu, Pelayanan Umum, dan Pengaduan Warga",
+    "keterangan": "Desa Sungai Jalau, Kecamatan Kampar Utara, Kabupaten Kampar, Provinsi Riau.",
+    "terakhir_update": "2026-12-09"
+  },
+  "profil_dusun": {
+    "dusun_1": {
+      "nama": "Dusun I Balai Jering",
+      "nama_ocu": "Dusun I Balai Joyong",
+      "kadus": "Asdar Ahmadi",
+      "posyandu": "Posyandu Melati",
+      "daerah_posyandu": "Balai Joyong",
+      "jumlah_rt": "...",
+      "jumlah_penduduk": "...",
+      "jumlah_kk": "...",
+      "keterangan": "Wilayah Balai Joyong, bagian dari Dusun Balai Jering / Balai Joyong."
+    },
+    "dusun_2": {
+      "nama": "Dusun II Balai Jering",
+      "nama_ocu": "Dusun II Balai Joyong",
+      "kadus": "Irwansyah",
+      "posyandu": "Posyandu Melati",
+      "daerah_posyandu": "Balai Joyong",
+      "jumlah_rt": "...",
+      "jumlah_penduduk": "...",
+      "jumlah_kk": "...",
+      "keterangan": "Wilayah Balai Joyong, bagian dari Dusun Balai Jering / Balai Joyong."
+    },
+    "dusun_3": {
+      "nama": "Dusun III Balai Jering",
+      "nama_ocu": "Dusun III Balai Joyong",
+      "kadus": "Sri Ayu Amelia",
+      "posyandu": "Posyandu Melati",
+      "daerah_posyandu": "Balai Joyong",
+      "jumlah_rt": "...",
+      "jumlah_penduduk": "...",
+      "jumlah_kk": "...",
+      "keterangan": "Wilayah Balai Joyong, bagian dari Dusun Balai Jering / Balai Joyong."
+    },
+    "dusun_4": {
+      "nama": "Dusun IV Balai Jering",
+      "nama_ocu": "Dusun IV Balai Joyong",
+      "kadus": "Badri",
+      "posyandu": "Posyandu Melati",
+      "daerah_posyandu": "Balai Joyong",
+      "jumlah_rt": "...",
+      "jumlah_penduduk": "...",
+      "jumlah_kk": "...",
+      "keterangan": "Wilayah Balai Joyong, bagian dari Dusun Balai Jering / Balai Joyong."
+    },
+    "ujung_padang": {
+      "nama": "Dusun Ujung Padang",
+      "nama_ocu": "Dusun Ujung Padang",
+      "kadus": "Kamaruddin",
+      "posyandu": "Posyandu Kenanga",
+      "daerah_posyandu": "Ujung Padang",
+      "jumlah_rt": "...",
+      "jumlah_penduduk": "...",
+      "jumlah_kk": "...",
+      "keterangan": "Wilayah Dusun Ujung Padang, Desa Sungai Jalau."
+    },
+    "santul": {
+      "nama": "Dusun Santul",
+      "nama_ocu": "Dusun Santul",
+      "kadus": "Hendri",
+      "posyandu": "Posyandu Melur",
+      "daerah_posyandu": "Santul",
+      "jumlah_rt": "...",
+      "jumlah_penduduk": "...",
+      "jumlah_kk": "...",
+      "keterangan": "Wilayah Dusun Santul, Desa Sungai Jalau."
+    },
+    "balai_joyong": {
+      "nama": "Dusun Balai Jering",
+      "nama_ocu": "Dusun Balai Joyong",
+      "kadus": "Dusun I - Asdar Ahmadi, Dusun II - Irwansyah, Dusun III - Sri Ayu Amelia, Dusun IV - Badri",
+      "posyandu": "Posyandu Melati",
+      "daerah_posyandu": "Balai Joyong",
+      "jumlah_rt": "...",
+      "jumlah_penduduk": "...",
+      "jumlah_kk": "...",
+      "keterangan": "Wilayah besar Balai Jering / Balai Joyong, terdiri dari Dusun I, II, III, IV."
+    }
+  }
+}
