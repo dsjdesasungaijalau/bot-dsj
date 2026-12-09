@@ -75,3 +75,9 @@ kadus = kepala dusun
 bg asdar = asdar ahmadi
 kadus satu = asdar ahmadi
 kadus satu balai joyong = asdar ahmadi
+potang = kemarin | Contoh: lupo den potang
+tadi = Barusah | Contoh : Bau Tadi Salosainyo
+iko = ini | Contoh: Siang iko
+Bontau lai = Bentar lagi | Contoh: Bontau lai ye kak
+
+
