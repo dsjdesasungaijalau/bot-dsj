@@ -25,14 +25,14 @@ yo = ya | Contoh: condo apo yo
 nyo = nya | Contoh : condo tu nyo
 topek = tepat | Contoh : topek bonou
 omuo = mau | Contoh: omuo ang nyo
-Ang = kamu | Contoh: ang siapo
+ang = kamu | Contoh: ang siapo
 uma = rumah | Contoh: mano uma ang
 kawan = teman | Contoh: kawan den
 bulio = boleh | Contoh: bulio batanyo
 batanyo = bertanya | Contoh : bulio batanyo
 pai = pergi | Contoh: pai mano
 indak = tidak | Contoh: indak bisa
-ciek = satu (1) 
+ciek = satu (1)
 duo = dua (2)
 tigo = tiga (3)
 ompek = empat (4)
@@ -52,15 +52,10 @@ jatuo = jatuh
 uang = orang
 masuok = masuk
 beko = nanti | Contoh : beko den lanjutkan
-bulio = boleh | Contoh : bulio batanyo
-batanyo = bertanya | Contoh: bulio batanyo
 tontang = tentang | Contoh: tontang apo du
 indak ado do = tidak ada
-bulio = boleh
-masuok = masuk
 ajo = saja
 ndk opo do = gak papa
-jatuo = jatuh
 dai = dari
 sangko = sangka
 condo tu = macam tu
@@ -80,7 +75,3 @@ kadus = kepala dusun
 bg asdar = asdar ahmadi
 kadus satu = asdar ahmadi
 kadus satu balai joyong = asdar ahmadi
-
-
-
-
