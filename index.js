@@ -136,7 +136,17 @@ function bacaSinonimKata() {
 
 function normalisasiTeksPerangkatOcu(teks) {
   let s = String(teks || '').toLowerCase();
+
+  // Pisahkan gabungan typo seperti "kasusbdua" atau "kadusbdua" menjadi "kadus <angka>"
+  s = s.replace(
+    /\b(ka[ds]us)[a-z]*?(ciek|satu|1|duo|dua|2|tigo|tiga|3|ompek|empat|4)\b/g,
+    'kadus $2'
+  );
+
+  // Perbaiki typo umum "kasus" menjadi "kadus"
   s = s.replace(/\bkasus\b/g, 'kadus');
+
+  // Normalisasi nama tempat & angka Ocu
   s = s
     .replace(/\bbalai\s+joyong\b/g, 'balai jering')
     .replace(/\bujuong\s+padang\b|\bup\b/g, 'ujung padang')
@@ -146,7 +156,8 @@ function normalisasiTeksPerangkatOcu(teks) {
     .replace(/\bduo\b/g, '2')
     .replace(/\btigo\b/g, '3')
     .replace(/\bompek\b/g, '4');
-  return s;
+
+  return s.replace(/\s+/g, ' ').trim();
 }
 
 function cocokAturanSinonim(teksLower, aturan) {
@@ -166,6 +177,102 @@ function cocokAturanSinonim(teksLower, aturan) {
   return !kenaHindari;
 }
 
+function jarakKata(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const biaya = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + biaya
+      );
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+function deteksiOtomatisKadus(teksNormal) {
+  const bersih = String(teksNormal || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!bersih) return null;
+
+  const kataToken = bersih.split(' ').filter(Boolean);
+
+  const kandidat = [
+    {
+      key: 'kadus_1',
+      target: ['kadus', 'dusun', 'balai jering', 'adar', 'asdar'],
+      angka: ['1', 'i', 'satu'],
+      blokir: ['2', 'ii', 'dua', '3', 'iii', 'tiga', '4', 'iv', 'empat', 'santul', 'ujung padang']
+    },
+    {
+      key: 'kadus_2',
+      target: ['kadus', 'dusun', 'balai jering', 'irwansyah'],
+      angka: ['2', 'ii', 'dua'],
+      blokir: ['1', 'i', 'satu', '3', 'iii', 'tiga', '4', 'iv', 'empat', 'santul', 'ujung padang']
+    },
+    {
+      key: 'kadus_3',
+      target: ['kadus', 'dusun', 'balai jering', 'sri ayu'],
+      angka: ['3', 'iii', 'tiga'],
+      blokir: ['1', 'i', 'satu', '2', 'ii', 'dua', '4', 'iv', 'empat', 'santul', 'ujung padang']
+    },
+    {
+      key: 'kadus_4',
+      target: ['kadus', 'dusun', 'balai jering', 'badri'],
+      angka: ['4', 'iv', 'empat'],
+      blokir: ['1', 'i', 'satu', '2', 'ii', 'dua', '3', 'iii', 'tiga', 'santul', 'ujung padang']
+    },
+    {
+      key: 'kadus_santul',
+      target: ['kadus', 'dusun', 'santul', 'hendri'],
+      angka: ['santul'],
+      blokir: ['balai jering', 'ujung padang']
+    },
+    {
+      key: 'kadus_ujung_padang',
+      target: ['kadus', 'dusun', 'ujung padang', 'kamaruddin'],
+      angka: ['ujung', 'padang'],
+      blokir: ['balai jering', 'santul']
+    }
+  ];
+
+  for (const item of kandidat) {
+    const kenaBlokir = item.blokir.some((b) =>
+      new RegExp(`(?:^|\\b)${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\b|$)`, 'i').test(bersih)
+    );
+    if (kenaBlokir) continue;
+
+    const cocokAngka = item.angka.some((a) =>
+      kataToken.some((tok) => {
+        if (tok === a || tok.endsWith(a)) return true;
+        const batas = a.length <= 2 ? 1 : 2;
+        return jarakKata(tok, a) <= batas;
+      })
+    );
+
+    const cocokJabatanAtauNama = item.target.some((t) =>
+      kataToken.some((tok) => {
+        if (tok.startsWith(t) || tok.includes(t)) return true;
+        const batas = t.length <= 4 ? 1 : 2;
+        return jarakKata(tok, t) <= batas;
+      })
+    );
+
+    if (cocokAngka && cocokJabatanAtauNama) {
+      return item.key;
+    }
+  }
+
+  return null;
+}
+
 function cariStatusPerangkat(teks) {
   const data = bacaStatusPerangkat();
   const sinonimData = bacaSinonimKata();
@@ -179,7 +286,7 @@ function cariStatusPerangkat(teks) {
     { key: 'kasi_pemerintahan', kata: ['kasi pemerintahan', 'pemerintahan', 'patmawati'] },
     { key: 'operator', kata: ['operator', 'dtks', 'dtsn', 'desil', 'adri'] },
     { key: 'kadus_ujung_padang', kata: ['ujung padang', 'kamaruddin'] },
-    { key: 'kadus_1', kata: ['kadus 1', 'kadus i', 'kadus satu', 'dusun 1', 'dusun i', 'dusun satu', 'balai jering 1', 'asdar ahmadi', 'adar'] },
+    { key: 'kadus_1', kata: ['kadus 1', 'kadus i', 'kadus satu', 'dusun 1', 'dusun i', 'dusun satu', 'balai jering 1', 'adar ahmadi', 'asdar ahmadi', 'adar'] },
     { key: 'kadus_2', kata: ['kadus 2', 'kadus ii', 'kadus dua', 'dusun 2', 'dusun ii', 'dusun dua', 'balai jering 2', 'irwansyah'] },
     { key: 'kadus_3', kata: ['kadus 3', 'kadus iii', 'kadus tiga', 'dusun 3', 'dusun iii', 'dusun tiga', 'balai jering 3', 'sri ayu amelia', 'sri ayu'] },
     { key: 'kadus_4', kata: ['kadus 4', 'kadus iv', 'kadus empat', 'dusun 4', 'dusun iv', 'dusun empat', 'balai jering 4', 'badri'] },
@@ -208,6 +315,21 @@ function cariStatusPerangkat(teks) {
     }
   }
 
+  const keyOtomatis = deteksiOtomatisKadus(s);
+  if (keyOtomatis && data[keyOtomatis]) {
+    const p = data[keyOtomatis];
+    const aturanSinonim = sinonimData[keyOtomatis];
+    const barisArti = aturanSinonim?.arti ? `Keterangan Jabatan: ${aturanSinonim.arti}\n` : '';
+    return (
+      `👤 *${p.jabatan}*\n` +
+      barisArti +
+      `Nama: *${p.nama}*\n` +
+      `Status: *${p.status}*\n` +
+      `Keterangan: ${p.keterangan}\n` +
+      `_Diperbarui: ${p.diperbarui}_`
+    );
+  }
+
   return null;
 }
 
@@ -223,94 +345,4 @@ function ambilKataDariKamusOcu(forceReload = false) {
 
     for (const baris of isi.split(/\r?\n/)) {
       const bersih = baris.trim();
-      if (!bersih || bersih.startsWith('#') || bersih.startsWith('[')) continue;
-      const bagianKiri = bersih.split('=')[0] || '';
-      for (const alias of bagianKiri.split('/')) {
-        for (const kata of alias.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)) {
-          if (kata.length >= 2) kataSet.add(kata);
-        }
-      }
-    }
-    cachedKamusOcu = Array.from(kataSet);
-    return cachedKamusOcu;
-  } catch (e) {
-    return [];
-  }
-}
-
-function jarakKata(a, b) {
-  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
-
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const biaya = a[i - 1] === b[j - 1] ? 0 : 1;
-      dp[i][j] = Math.min(
-        dp[i - 1][j] + 1,
-        dp[i][j - 1] + 1,
-        dp[i - 1][j - 1] + biaya
-      );
-    }
-  }
-  return dp[a.length][b.length];
-}
-
-function miripKata(teks, targetList, maxBeda = 2) {
-  const kataKata = teks
-    .toLowerCase()
-    .replace(/(.)\1+/g, '$1')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .filter(Boolean);
-
-  return kataKata.some((kata) =>
-    targetList.some((target) => {
-      if (kata === target) return true;
-      const batas = target.length <= 4 ? 1 : maxBeda;
-      return jarakKata(kata, target) <= batas;
-    })
-  );
-}
-
-function pakaiBahasaOcu(pengirim, teks) {
-  ambilKataDariKamusOcu();
-  modeBahasa[pengirim] = 'ocu';
-  return true;
-}
-
-function bisaKirimGratis(no) {
-  if (!lastChatWarga[no]) return false;
-  return Date.now() - lastChatWarga[no] < 24 * 60 * 60 * 1000;
-}
-
-// Kata "ang" hanya boleh diucapkan warga dan tidak boleh dipakai bot dalam balasan
-function bersihkanSapaanBot(teks) {
-  if (!teks || typeof teks !== 'string') return teks;
-  return teks.replace(/\bang\b/gi, (match) =>
-    match[0] === match[0].toUpperCase() ? 'Anda' : 'anda'
-  );
-}
-
-async function kirim(no, teks) {
-  try {
-    const teksBersih = bersihkanSapaanBot(teks);
-    const res = await axios.post(
-      `https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`,
-      {
-        messaging_product: 'whatsapp',
-        to: no,
-        type: 'text',
-        text: { body: teksBersih }
-      },
-      { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } }
-    );
-    console.log('Berhasil mengirim pesan ke ' + no);
-    const msgId = res.data?.messages?.[0]?.id;
-    if (
-      msgId &&
-      teksBersih.includes('LAPORAN') &&
-      /(DESIL|DTKS|DTSN|PKH|BPNT|PBI|DOMISILI|KELUARGA|PEMBAHARUAN)/.test(teksBersih)
-    ) {
-      const m = teksBersih.match(/dari\s+(?:\S+\s+)?\((\d{10,15})\)/) || teksBersih.match(/dari\s+(\d{10,15})/);
-      if (m) {
-        laporanMap[msgId] = { no
+      if (!bersih || bersih.startsWith('#') || bersih.
