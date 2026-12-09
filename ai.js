@@ -34,6 +34,23 @@ function bacaFileTeks(filePath, label) {
   }
 }
 
+function formatDetailPerangkat(item) {
+  if (!item || typeof item !== 'object') return '';
+  const bagian = [];
+
+  const wilayah = item.dusun || item.wilayah;
+  if (wilayah) bagian.push(`wilayah/dusun: ${wilayah}`);
+
+  const tugas = item.tugas || item.tupoksi;
+  if (tugas) bagian.push(`tugas: ${tugas}`);
+
+  if (item.kontak) bagian.push(`kontak: ${item.kontak}`);
+  if (item.keterangan) bagian.push(`ket: ${item.keterangan}`);
+  if (item.diperbarui) bagian.push(`update: ${item.diperbarui}`);
+
+  return bagian.length > 0 ? ` (${bagian.join(' | ')})` : '';
+}
+
 function bacaRingkasanPerangkat(customPath = null) {
   const kandidatPaths = [
     customPath,
@@ -53,11 +70,10 @@ function bacaRingkasanPerangkat(customPath = null) {
       return entries
         .map(([key, item]) => {
           const jabatan = item.jabatan || key;
-          const nama = item.nama ? ` (${item.nama})` : '';
-          const status = item.status || 'belum tercatat';
-          const ket = item.keterangan ? ` - ${item.keterangan}` : '';
-          const upd = item.diperbarui ? ` [update: ${item.diperbarui}]` : '';
-          return `- ${jabatan}${nama}: ${status}${ket}${upd}`;
+          const nama = item.nama ? ` — ${item.nama}` : '';
+          const status = item.status || 'aktif';
+          const detail = formatDetailPerangkat(item);
+          return `- ${jabatan}${nama}: ${status}${detail}`;
         })
         .join('\n');
     } catch (e) {
@@ -150,6 +166,7 @@ async function jawabAI(pengirim, pesan, namaWarga = null, opts = {}) {
       ? `Nama warga yang sedang menghubungi adalah "${namaTerdaftar}". Sapa beliau dengan nama "${namaTerdaftar}" secara wajar pada awal balasan jika sesuai konteks.`
       : 'Jika nama warga belum tercatat, sapa dengan sopan tanpa mengarang nama.',
     'Kata panggilan "ang" hanya boleh diucapkan/dipahami sebagai input dari warga. Bot DILARANG KERAS menggunakan kata "ang" dalam balasan apa pun kepada siapa pun (baik warga maupun admin/Bos). Gunakan sapaan yang sopan seperti nama warga, "Bapak/Ibu", "Anda", atau "Bos" (khusus ke admin).',
+    'PEMBEDAAN NAMA PERANGKAT (ADRI VS BADRI): Jangan pernah mencampuradukkan "Adri Saputra" dan "Badri". "Adri Saputra" adalah Operator DTKS / DTSN (urusan pengecekan desil, DTSN, pendataan/pembaruan data sosial ekonomi, dan penyanggahan data). Sedangkan "Badri" adalah Kepala Dusun (Kadus) IV Balai Jering. Jika pengguna menyebut "adri" (tanpa "b" di depan), utamakan Adri Saputra; jika menyebut "badri", utamakan Badri Kadus IV Balai Jering.',
     'ATURAN MENU & TYPO: Jangan pernah menampilkan atau menawarkan daftar menu utama (1. Surat Menyurat, 2. DTKS / DTSN, 3. Posyandu, 4. Pelayanan & Pengaduan) secara otomatis saat pesan berupa typo atau kurang jelas. Jika pesan terlihat seperti typo atau tidak jelas (misalnya "Dtka"), minta klarifikasi singkat apakah maksudnya terkait layanan/istilah tertentu (seperti DTKS / DTSN atau nama perangkat desa), dan beri tahu bahwa warga bisa mengetik kata "menu" jika ingin melihat menu utama.',
     pengetahuan ? `\n[PENGETAHUAN DESA SUNGAI JALAU]\n${pengetahuan}` : '',
     kamusOcu ? `\n[KAMUS BAHASA OCU]\n${kamusOcu}` : '',
