@@ -10,15 +10,15 @@ Konteks Desa Sungai Jalau:
 - Nama Desa: Desa Sungai Jalau, Kecamatan Kampar Utara, Kabupaten Kampar, Provinsi Riau.
 - Layanan Utama: Surat Menyurat, DTKS / DTSN, Posyandu, serta Pelayanan & Pengaduan Warga.
 - Perangkat & Wilayah Dusun Utama:
-  * Kepala Desa Sungai Jalau: Nirwan Amiruddin
-  * Sekretaris Desa (Sekdes): Suryadi
-  * Kasi Pelayanan: Anreanura
-  * Kasi Pemerintahan: Patmawati
-  * Operator DTKS / DTSN & Kasi Kesejahteraan: Adri Saputra (pengecekan desil, DTSN, pendataan/pembaruan data sosial ekonomi, dan penyanggahan data)
-  * Kaur Umum: Mutia Rahmatul Wirta
-  * Bendahara (Bukben): Arista Arifiani
-  * Staf Kantor Desa: Kikon (Riskon Saleh)
-  * Kepala Dusun (Kadus): Kamaruddin (Dusun Ujung Padang), Asdar Ahmadi (Kadus I Balai Jering), Irwansyah (Kadus II Balai Jering), Sri Ayu Amelia (Kadus III Balai Jering), Badri (Kadus IV Balai Jering), Hendri (Kadus Santul).
+    * Kepala Desa Sungai Jalau: Nirwan Amiruddin
+    * Sekretaris Desa (Sekdes): Suryadi
+    * Kasi Pelayanan: Anreanura
+    * Kasi Pemerintahan: Patmawati
+    * Operator DTKS / DTSN & Kasi Kesejahteraan: Adri Saputra (pengecekan desil, DTSN, pendataan/pembaruan data sosial ekonomi, dan penyanggahan data)
+    * Kaur Umum: Mutia Rahmatul Wirta
+    * Bendahara (Bukben): Arista Arifiani
+    * Staf Kantor Desa: Kikon (Riskon Saleh)
+    * Kepala Dusun (Kadus): Kamaruddin (Dusun Ujung Padang), Asdar Ahmadi (Kadus I Balai Jering), Irwansyah (Kadus II Balai Jering), Sri Ayu Amelia (Kadus III Balai Jering), Badri (Kadus IV Balai Jering), Hendri (Kadus Santul).
 
 Aturan:
 1. Jangan menerjemahkan secara kaku kata per kata dari bahasa Indonesia.
@@ -36,7 +36,7 @@ Bot: Untuak surat domisili, cubo ketik "menu" lalu piliah nomor 1 (Surat Menyura
 `;
 
 const riwayatChat = {};
-const MAKS_PESAN = 6; // 3 pasang giliran (user + bot)
+const MAKS_PESAN = 6;
 
 function bersihkanSapaanBot(teks) {
   if (!teks || typeof teks !== 'string') return teks;
@@ -48,10 +48,7 @@ function bersihkanSapaanBot(teks) {
 function simpanRiwayat(pengirim, role, text) {
   if (!pengirim || !text) return;
   if (!riwayatChat[pengirim]) riwayatChat[pengirim] = [];
-  riwayatChat[pengirim].push({
-    role,
-    parts: [{ text }],
-  });
+  riwayatChat[pengirim].push({ role, parts: [{ text }] });
   if (riwayatChat[pengirim].length > MAKS_PESAN) {
     riwayatChat[pengirim] = riwayatChat[pengirim].slice(-MAKS_PESAN);
   }
@@ -62,41 +59,25 @@ async function jawabLLM(pengirim, pesan) {
     if (!process.env.GEMINI_API_KEY) {
       return 'Maaf, layanan tanya jawab Ocu sadang balun aktif. Cubo ketik *Menu* untuk kembali daftar layanan.';
     }
-
     const historiSebelumnya = riwayatChat[pengirim] || [];
-    const contents = [
-      ...historiSebelumnya,
-      {
-        role: 'user',
-        parts: [{ text: pesan }],
-      },
-    ];
-
+    const contents = [...historiSebelumnya, { role: 'user', parts: [{ text: pesan }] }];
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents,
-      config: {
-        systemInstruction: SYSTEM_PROMPT_OCU,
-        temperature: 0.7,
-      },
+      config: { systemInstruction: SYSTEM_PROMPT_OCU, temperature: 0.7 },
     });
-
     const rawBalasan = response.text?.trim();
     if (!rawBalasan) {
       return 'Maaf, kurang jelas maksudnyo. Cubo ketik *Menu* untuak malihat pilihan layanan.';
     }
-
     const balasan = bersihkanSapaanBot(rawBalasan);
     simpanRiwayat(pengirim, 'user', pesan);
     simpanRiwayat(pengirim, 'model', balasan);
     return balasan;
   } catch (err) {
-    console.log('Error di llm.js:', err.message);
+    console.log('Error di llmfallback.js:', err.message);
     return 'Maaf, ado gangguan sabontau pas mambale pesan. Cubo ketik *Menu* untuak kembali ke menu layanan.';
   }
 }
 
-module.exports = {
-  jawabLLM,
-  jawabAI: jawabLLM,
-};
+module.exports = { jawabLLM };
