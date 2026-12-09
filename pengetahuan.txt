@@ -1,100 +1,21 @@
-{
-  "kades": {
-    "jabatan": "Kepala Desa Sungai Jalau",
-    "nama": "Nirwan Amiruddin",
-    "status": "di kantor",
-    "keterangan": "Ada di Kantor Desa Sungai Jalau",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "sekdes": {
-    "jabatan": "Sekretaris Desa (Sekdes)",
-    "nama": "Suryadi",
-    "status": "di kantor",
-    "keterangan": "Standby pelayanan administrasi di kantor",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "kasi_pelayanan": {
-    "jabatan": "Kasi Pelayanan",
-    "nama": "Anreanura",
-    "status": "di kantor",
-    "keterangan": "Melayani urusan pelayanan masyarakat",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "kasi_pemerintahan": {
-    "jabatan": "Kasi Pemerintahan",
-    "nama": "Patmawati",
-    "status": "di kantor",
-    "keterangan": "Melayani urusan pemerintahan desa",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "operator": {
-    "jabatan": "Operator DTKS / DTSN",
-    "nama": "Adri Saputra",
-    "status": "di kantor",
-    "keterangan": "Menangani pengecekan desil, DTSN, dan pembaruan data",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "kadus_ujung_padang": {
-    "jabatan": "Kepala Dusun (Kadus) Ujung Padang",
-    "nama": "Kamaruddin",
-    "status": "di kantor",
-    "keterangan": "Koordinasi kewilayahan Dusun Ujung Padang",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "kadus_1": {
-    "jabatan": "Kadus I Balai Jering",
-    "nama": "Adar Ahmadi",
-    "status": "di kantor",
-    "keterangan": "Koordinasi kewilayahan Dusun I Balai Jering",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "kadus_2": {
-    "jabatan": "Kadus II Balai Jering",
-    "nama": "Irwansyah",
-    "status": "di kantor",
-    "keterangan": "Koordinasi kewilayahan Dusun II Balai Jering",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "kadus_3": {
-    "jabatan": "Kadus III Balai Jering",
-    "nama": "Sri Ayu Amelia",
-    "status": "di kantor",
-    "keterangan": "Koordinasi kewilayahan Dusun III Balai Jering",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "kadus_4": {
-    "jabatan": "Kadus IV Balai Jering",
-    "nama": "Badri",
-    "status": "di kantor",
-    "keterangan": "Koordinasi kewilayahan Dusun IV Balai Jering",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "kadus_santul": {
-    "jabatan": "Kadus Santul",
-    "nama": "Hendri",
-    "status": "di kantor",
-    "keterangan": "Koordinasi kewilayahan Dusun Santul",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "kaur_umum": {
-    "jabatan": "Kaur Umum",
-    "nama": "Mutia Rahmatul Wirta",
-    "status": "di kantor",
-    "keterangan": "Menangani urusan umum dan administrasi kantor",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "bendahara": {
-    "jabatan": "Bendahara (Bukben)",
-    "nama": "Arista Arifiani",
-    "status": "di kantor",
-    "keterangan": "Menangani keuangan dan pembendaharaan desa",
-    "diperbarui": "2026-12-09 11:38"
-  },
-  "staf": {
-    "jabatan": "Staf Kantor Desa",
-    "nama": "Kikon (Riskon Saleh)",
-    "status": "di kantor",
-    "keterangan": "Melayani warga pada jam kerja kantor desa",
-    "diperbarui": "2026-12-09 11:38"
-  }
-}
+[PROFIL DESA]
+Nama Desa: Desa Sungai Jalau, Kecamatan Kampar Utara, Kabupaten Kampar, Provinsi Riau.
+Layanan Utama: Surat Menyurat, DTKS / DTSN, Posyandu, serta Pelayanan & Pengaduan Warga.
+
+[STRUKTUR & TUGAS POKOK PERANGKAT DESA]
+- Kepala Desa Sungai Jalau: Nirwan Amiruddin (pimpinan pemerintahan desa dan penandatanganan kebijakan/surat resmi desa).
+- Sekretaris Desa (Sekdes): Suryadi (koordinasi administrasi perkantoran, pelayanan umum, dan tata naskah desa).
+- Kasi Pelayanan: Anreanura (pelayanan administrasi kemasyarakatan dan surat-menyurat warga).
+- Kasi Pemerintahan: Patmawati (urusan pemerintahan desa, kependudukan, dan kewilayahan).
+- Operator DTKS / DTSN: Adri Saputra (pengecekan desil, DTSN, pendataan/pembaruan data sosial ekonomi, serta penyanggahan data).
+- Kaur Umum: Mutia Rahmatul Wirta (urusan umum, perlengkapan, dan administrasi kantor).
+- Bendahara (Bukben): Arista Arifiani (pengelolaan keuangan dan pembendaharaan desa).
+- Staf Kantor Desa: Kikon (Riskon Saleh) (pendukung pelayanan warga pada jam kerja kantor desa).
+
+[WILAYAH DUSUN & KEPALA DUSUN (KADUS)]
+- Dusun Ujung Padang: Kadus Kamaruddin.
+- Dusun I Balai Jering: Kadus Adar Ahmadi.
+- Dusun II Balai Jering: Kadus Irwansyah.
+- Dusun III Balai Jering: Kadus Sri Ayu Amelia.
+- Dusun IV Balai Jering: Kadus Badri.
+- Dusun Santul: Kadus Hendri.
