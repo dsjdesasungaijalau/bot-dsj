@@ -1,48 +1,100 @@
-=== PROFIL KANTOR DESA / KELURAHAN ===
-- Nama Instansi: Kantor Desa Sungai Jalau
-- Alamat Lengkap: Desa Sungai Jalau, Kecamatan Kampar Utara, Kabupaten Kampar
-- Jam Pelayanan: Senin - Kamis (08.00 - 15.00 WIB), Jumat (08.00 - 11.30 WIB). Sabtu, Minggu, dan tanggal merah libur.
-
-=== STRUKTUR PERANGKAT DESA ===
-- Kepala Desa: Nirwan Amiruddin
-- Sekretaris Desa (Sekdes): Suryadi
-- Kasi Pelayanan: Anreanura
-- Kasi Pemerintahan: Patmawati
-- Operator DTKS / DTSN: Adri Saputra
-- Kepala Dusun (Kadus) Ujung Padang: Kamaruddin
-- Kadus I Balai Jering: Adar Ahmadi
-- Kadus II Balai Jering: Irwansyah
-- Kadus III Balai Jering: Sri Ayu Amelia
-- Kadus IV Balai Jering: Badri
-- Kadus Santul: Hendri
-- Kaur Umum: Mutia Rahmatul Wirta
-- Bendahara (Bukben): Arista Arifiani
-- Staf: Kikon (Riskon Saleh)
-
-=== SYARAT LAYANAN SURAT ===
-1. Surat Keterangan Tidak Mampu (SKTM):
-   - Fotokopi / foto KTP dan Kartu Keluarga (KK)
-   - Surat pengantar dari RT/RW setempat
-   - Keterangan keperluan pembuatan SKTM (misalnya: sekolah, rumah sakit, beasiswa)
-2. Surat Keterangan Domisili:
-   - Fotokopi / foto KTP dan KK
-   - Surat pengantar RT/RW (untuk pendatang wajib melampirkan surat pindah dari daerah asal)
-3. Surat Keterangan Usaha (SKU):
-   - Fotokopi / foto KTP dan KK
-   - Foto tempat/jenis usaha yang dijalankan dan alamat lokasi usaha
-
-=== LAYANAN DTKS / DTSN & BANSOS (PKH, BPNT, PBI-JK) ===
-- Pengecekan Desil, pendaftaran keluarga baru DTSN, tambah anggota, pindah domisili, dan pembaruan data diproses oleh Operator Desa.
-- Jadwal pencairan PKH dan BPNT dilakukan bertahap sesuai ketetapan Pemerintah Pusat (Kemensos) melalui KKS/penyalur resmi. Pihak desa tidak menetapkan tanggal pasti pencairan dan tidak bisa menjanjikan kelolosan penerima.
-- Warga yang ingin mengecek desil atau mengajukan bansos diarahkan untuk ketik "0" atau "Menu" lalu pilih menu DTKS / DTSN.
-
-=== LAYANAN POSYANDU ===
-- Jadwal Posyandu rutin: Setiap tanggal 10 tiap bulan.
-- Layanan meliputi penimbangan balita, imunisasi, dan pemeriksaan ibu hamil (membawa buku KIA).
-
-=== ATURAN KHUSUS AI ===
-- Gunakan HANYA data di atas (serta baris tambahan terbaru di bawah) untuk menjawab pertanyaan profil desa, jadwal, dan persyaratan.
-- Jangan pernah mengarang nama pejabat, nomor rekening, angka desil warga, atau tanggal pencairan bansos.
-- Jika warga menanyakan hal yang belum tertulis di atas atau urusan pribadi/mendesak, sampaikan dengan sopan dalam Bahasa Ocu bahwa hal tersebut belum ada di catatan dan akan diteruskan ke Bos / Kantor (misalnya: "Untuak hal itu balun ado di catatan awak, nanti awak taruihkan ka Bos / Kantor yo.").
-
-=== TAMBAHAN INFO DARI ADMIN ===
+{
+  "kades": {
+    "jabatan": "Kepala Desa Sungai Jalau",
+    "nama": "Nirwan Amiruddin",
+    "status": "di kantor",
+    "keterangan": "Ada di Kantor Desa Sungai Jalau",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "sekdes": {
+    "jabatan": "Sekretaris Desa (Sekdes)",
+    "nama": "Suryadi",
+    "status": "di kantor",
+    "keterangan": "Standby pelayanan administrasi di kantor",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "kasi_pelayanan": {
+    "jabatan": "Kasi Pelayanan",
+    "nama": "Anreanura",
+    "status": "di kantor",
+    "keterangan": "Melayani urusan pelayanan masyarakat",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "kasi_pemerintahan": {
+    "jabatan": "Kasi Pemerintahan",
+    "nama": "Patmawati",
+    "status": "di kantor",
+    "keterangan": "Melayani urusan pemerintahan desa",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "operator": {
+    "jabatan": "Operator DTKS / DTSN",
+    "nama": "Adri Saputra",
+    "status": "di kantor",
+    "keterangan": "Menangani pengecekan desil, DTSN, dan pembaruan data",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "kadus_ujung_padang": {
+    "jabatan": "Kepala Dusun (Kadus) Ujung Padang",
+    "nama": "Kamaruddin",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun Ujung Padang",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "kadus_1": {
+    "jabatan": "Kadus I Balai Jering",
+    "nama": "Adar Ahmadi",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun I Balai Jering",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "kadus_2": {
+    "jabatan": "Kadus II Balai Jering",
+    "nama": "Irwansyah",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun II Balai Jering",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "kadus_3": {
+    "jabatan": "Kadus III Balai Jering",
+    "nama": "Sri Ayu Amelia",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun III Balai Jering",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "kadus_4": {
+    "jabatan": "Kadus IV Balai Jering",
+    "nama": "Badri",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun IV Balai Jering",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "kadus_santul": {
+    "jabatan": "Kadus Santul",
+    "nama": "Hendri",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun Santul",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "kaur_umum": {
+    "jabatan": "Kaur Umum",
+    "nama": "Mutia Rahmatul Wirta",
+    "status": "di kantor",
+    "keterangan": "Menangani urusan umum dan administrasi kantor",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "bendahara": {
+    "jabatan": "Bendahara (Bukben)",
+    "nama": "Arista Arifiani",
+    "status": "di kantor",
+    "keterangan": "Menangani keuangan dan pembendaharaan desa",
+    "diperbarui": "2026-12-09 11:38"
+  },
+  "staf": {
+    "jabatan": "Staf Kantor Desa",
+    "nama": "Kikon (Riskon Saleh)",
+    "status": "di kantor",
+    "keterangan": "Melayani warga pada jam kerja kantor desa",
+    "diperbarui": "2026-12-09 11:38"
+  }
+}
