@@ -142,7 +142,7 @@ Data akan diteruskan ke Kantor Desa. Ketik *0* untuk batal.`
       `Pengajuan ${jenis} telah diteruskan ke Kantor Desa.
 Data: ${bersih}
 
-Pihak kantor akan menghubungi untuk proses selanjutnya. Ketik *0* untuk melihat menu utama.`
+Pihak kantor akan menghubungi untuk proses selanjutnya. Ketik *surat* untuk melihat menu utama.`
     );
     state[pengirim] = { menu: 'utama' };
     return;
