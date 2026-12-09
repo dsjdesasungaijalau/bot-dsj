@@ -1,157 +1,72 @@
 {
   "kades": {
-    "arti": "Kepala Desa Sungai Jalau (pimpinan pemerintahan desa)",
-    "sinonim": [
-      "kades",
-      "kepala desa",
-      "pak kades",
-      "kepala kampung",
-      "pimpinan desa",
-      "nirwan"
-    ],
-    "hindariJikaAda": [
-      "1", "i", "satu", "ciek",
-      "2", "ii", "dua", "duo",
-      "3", "iii", "tiga", "tigo",
-      "4", "iv", "empat", "ompek", "bakuong",
-      "kadus",
-      "balai jering",
-      "balai joyong",
-      "santul",
-      "sontue",
-      "ujung padang",
-      "ujuong padang",
-      "dusun"
-    ]
+    "arti": "Kepala Desa Sungai Jalau",
+    "sinonim": ["kades", "kepala desa", "pak kades", "kepala kampung", "pimpinan desa", "nirwan", "nirwan amiruddin", "pak nirwan", "cu nirwan"],
+    "hindariJikaAda": ["kadus", "dusun", "sekdes", "kasi", "kaur", "bendahara", "staf"]
   },
   "sekdes": {
     "arti": "Sekretaris Desa Sungai Jalau",
-    "sinonim": [
-      "sekdes",
-      "sekretaris desa",
-      "pak sekdes",
-      "carik",
-      "suryadi"
-    ],
-    "hindariJikaAda": [
-      "kadus",
-      "dusun"
-    ]
+    "sinonim": ["sekdes", "sekretaris desa", "pak sekdes", "carik", "pak carik", "suryadi", "pak suryadi", "cu suryadi"],
+    "hindariJikaAda": ["kadus", "dusun"]
+  },
+  "kasi_pelayanan": {
+    "arti": "Kasi Pelayanan",
+    "sinonim": ["kasi pelayanan", "kasi pel", "kapel", "pelayanan", "anreanura", "bu anre", "bu anreanura"],
+    "hindariJikaAda": ["pemerintahan", "kesejahteraan"]
+  },
+  "kasi_pemerintahan": {
+    "arti": "Kasi Pemerintahan",
+    "sinonim": ["kasi pemerintahan", "kasi pem", "kapem", "bu kapem", "kapemdes", "kasi pemdes", "patmawati", "bu patma", "bu patmawati", "patma"],
+    "hindariJikaAda": ["pelayanan", "kesejahteraan"]
+  },
+  "operator": {
+    "arti": "Operator DTKS / DTSN & Kasi Kesejahteraan",
+    "sinonim": ["operator", "operator dtks", "op dtks", "operator dtsn", "kasi kesejahteraan", "kasi kesra", "kesra", "adri", "adri saputra", "pak adri", "bg adri", "cu adri", "operator adri"],
+    "hindariJikaAda": ["badri", "badori"]
   },
   "kadus_1": {
     "arti": "Kepala Dusun I Balai Jering",
-    "sinonim": [
-      "kadus 1",
-      "kadus i",
-      "kadus satu",
-      "kadus ciek",
-      "dusun 1",
-      "dusun i",
-      "dusun satu",
-      "dusun ciek",
-      "balai jering 1",
-      "balai joyong 1",
-      "adar ahmadi",
-      "asdar ahmadi",
-      "bg asdar",
-      "adar"
-    ],
-    "hindariJikaAda": [
-      "2", "ii", "dua", "duo",
-      "3", "iii", "tiga", "tigo",
-      "4", "iv", "empat", "ompek", "bakuong",
-      "santul",
-      "sontue",
-      "ujung padang",
-      "ujuong padang"
-    ]
+    "sinonim": ["kadus 1", "kadus i", "kadus satu", "kadus ciek", "dusun 1", "dusun i", "dusun satu", "dusun ciek", "balai jering 1", "balai joyong 1", "asdar ahmadi", "asdar", "bg asdar", "pak asdar", "cu asdar"],
+    "hindariJikaAda": ["2", "ii", "dua", "duo", "3", "iii", "tiga", "tigo", "4", "iv", "empat", "ompek", "bakuong", "santul", "sontue", "ujung padang", "ujuong padang"]
   },
   "kadus_2": {
     "arti": "Kepala Dusun II Balai Jering",
-    "sinonim": [
-      "kadus 2",
-      "kadus ii",
-      "kadus dua",
-      "kadus duo",
-      "kasusbdua",
-      "kadusbdua",
-      "dusun 2",
-      "dusun ii",
-      "dusun dua",
-      "dusun duo",
-      "balai jering 2",
-      "balai joyong 2",
-      "irwansyah"
-    ],
-    "hindariJikaAda": [
-      "1", "i", "satu", "ciek",
-      "3", "iii", "tiga", "tigo",
-      "4", "iv", "empat", "ompek", "bakuong",
-      "santul",
-      "sontue",
-      "ujung padang",
-      "ujuong padang"
-    ]
+    "sinonim": ["kadus 2", "kadus ii", "kadus dua", "kadus duo", "dusun 2", "dusun ii", "dusun dua", "dusun duo", "balai jering 2", "balai joyong 2", "irwansyah", "pak irwansyah", "bg iwan", "tuok iwan", "pak iwan", "iwan", "bg irwan", "cu iwan"],
+    "hindariJikaAda": ["1", "i", "satu", "ciek", "3", "iii", "tiga", "tigo", "4", "iv", "empat", "ompek", "bakuong", "santul", "sontue", "ujung padang", "ujuong padang"]
   },
   "kadus_3": {
     "arti": "Kepala Dusun III Balai Jering",
-    "sinonim": [
-      "kadus 3",
-      "kadus iii",
-      "kadus tiga",
-      "kadus tigo",
-      "dusun 3",
-      "dusun iii",
-      "dusun tiga",
-      "dusun tigo",
-      "balai jering 3",
-      "balai joyong 3",
-      "sri ayu amelia",
-      "sri ayu"
-    ],
-    "hindariJikaAda": [
-      "1", "i", "satu", "ciek",
-      "2", "ii", "dua", "duo",
-      "4", "iv", "empat", "ompek", "bakuong",
-      "santul",
-      "sontue",
-      "ujung padang",
-      "ujuong padang"
-    ]
+    "sinonim": ["kadus 3", "kadus iii", "kadus tiga", "kadus tigo", "dusun 3", "dusun iii", "dusun tiga", "dusun tigo", "balai jering 3", "balai joyong 3", "sri ayu amelia", "sri ayu", "bu ayu", "kak ayu", "bu sri"],
+    "hindariJikaAda": ["1", "i", "satu", "ciek", "2", "ii", "dua", "duo", "4", "iv", "empat", "ompek", "bakuong", "santul", "sontue", "ujung padang", "ujuong padang"]
   },
   "kadus_4": {
     "arti": "Kepala Dusun IV Balai Jering",
-    "sinonim": [
-      "kadus 4",
-      "kadus iv",
-      "kadus empat",
-      "kadus ompek",
-      "kasus ompek",
-      "dusun 4",
-      "dusun iv",
-      "dusun empat",
-      "dusun ompek",
-      "bakuong",
-      "balai jering 4",
-      "balai joyong 4",
-      "ompek",
-      "badri"
-    ],
-    "hindariJikaAda": [
-      "1", "i", "satu", "ciek",
-      "2", "ii", "dua", "duo",
-      "3", "iii", "tiga", "tigo",
-      "santul",
-      "sontue",
-      "ujung padang",
-      "ujuong padang"
-    ]
+    "sinonim": ["kadus 4", "kadus iv", "kadus empat", "kadus ompek", "dusun 4", "dusun iv", "dusun empat", "dusun ompek", "bakuong", "balai jering 4", "balai joyong 4", "ompek", "badri", "pak badri", "bg badri", "cu bad", "pak bad", "badori", "cu badri"],
+    "hindariJikaAda": ["1", "i", "satu", "ciek", "2", "ii", "dua", "duo", "3", "iii", "tiga", "tigo", "santul", "sontue", "ujung padang", "ujuong padang", "adri"]
   },
   "kadus_santul": {
     "arti": "Kepala Dusun Santul",
-    "sinonim": [
-      "kadus santul",
-      "kadus sontue",
-      "dusun santul",
-      "dusun sontue",
-      "sant
+    "sinonim": ["kadus santul", "kadus sontue", "dusun santul", "dusun sontue", "santul", "sontue", "hendri", "pak hendri", "bg hendri", "pak hen", "bg hen", "hen", "cu hen", "tuok hen", "cu hendri"],
+    "hindariJikaAda": ["ujung padang", "ujuong padang", "balai jering", "balai joyong"]
+  },
+  "kadus_ujung_padang": {
+    "arti": "Kepala Dusun Ujung Padang",
+    "sinonim": ["kadus ujung padang", "kadus ujuong padang", "kadus up", "dusun ujung padang", "dusun ujuong padang", "ujung padang", "ujuong padang", "kamaruddin", "pak kamaruddin", "bg kamaruddin", "pak kamar", "kamar", "cu kamar", "bg kamar"],
+    "hindariJikaAda": ["santul", "sontue", "balai jering", "balai joyong"]
+  },
+  "kaur_umum": {
+    "arti": "Kaur Umum",
+    "sinonim": ["kaur umum", "kaur", "mutia", "mutia rahmatul wirta", "bu mutia", "bu kaur"],
+    "hindariJikaAda": []
+  },
+  "bendahara": {
+    "arti": "Bendahara (Bukben)",
+    "sinonim": ["bendahara", "bukben", "bendahara desa", "arista", "arista arifiani", "bu arista", "bu bukben"],
+    "hindariJikaAda": []
+  },
+  "staf": {
+    "arti": "Staf Kantor Desa",
+    "sinonim": ["staf", "staf kantor", "staf desa", "kikon", "riskon", "riskon saleh", "pak kikon", "bg kikon"],
+    "hindariJikaAda": []
+  }
+}
