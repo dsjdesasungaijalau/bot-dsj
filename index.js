@@ -16,6 +16,7 @@ const PENGETAHUAN_PATH = path.join(__dirname, 'pengetahuan.txt');
 const KAMUS_OCU_PATH = path.join(__dirname, 'kamusocu.txt');
 const NAMA_NOMOR_PATH = path.join(__dirname, 'nama_nomor.json');
 const STATUS_PERANGKAT_PATH = path.join(__dirname, 'status_perangkat.json');
+const SINONIM_KATA_PATH = path.join(__dirname, 'sinonimkata.json');
 
 const DAUN = {};
 for (const file of fs.readdirSync(__dirname).filter((f) => f.endsWith('.js') && f !== 'index.js')) {
@@ -111,8 +112,38 @@ function bacaStatusPerangkat() {
   }
 }
 
+function bacaSinonimKata() {
+  try {
+    if (!fs.existsSync(SINONIM_KATA_PATH)) return {};
+    const isi = fs.readFileSync(SINONIM_KATA_PATH, 'utf8').trim();
+    if (!isi) return {};
+    return JSON.parse(isi);
+  } catch (e) {
+    console.log('Gagal membaca sinonimkata.json:', e.message);
+    return {};
+  }
+}
+
+function cocokAturanSinonim(teksLower, aturan) {
+  const daftarSinonim = Array.isArray(aturan?.sinonim) ? aturan.sinonim : [];
+  const cocok = daftarSinonim.some((kata) => {
+    const escaped = String(kata).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${escaped}\\b`, 'i').test(teksLower);
+  });
+  if (!cocok) return false;
+
+  const hindari = Array.isArray(aturan?.hindariJikaAda) ? aturan.hindariJikaAda : [];
+  const kenaHindari = hindari.some((ex) => {
+    const escaped = String(ex).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${escaped}\\b`, 'i').test(teksLower);
+  });
+
+  return !kenaHindari;
+}
+
 function cariStatusPerangkat(teks) {
   const data = bacaStatusPerangkat();
+  const sinonimData = bacaSinonimKata();
   const s = String(teks || '').toLowerCase();
   if (!s) return null;
 
@@ -134,10 +165,16 @@ function cariStatusPerangkat(teks) {
   ];
 
   for (const item of petaKataKunci) {
-    if (data[item.key] && item.kata.some((k) => s.includes(k))) {
+    const aturanSinonim = sinonimData[item.key];
+    const cocokSinonim = aturanSinonim ? cocokAturanSinonim(s, aturanSinonim) : false;
+    const cocokBawaan = item.kata.some((k) => s.includes(k));
+
+    if (data[item.key] && (cocokSinonim || cocokBawaan)) {
       const p = data[item.key];
+      const barisArti = aturanSinonim?.arti ? `Keterangan Jabatan: ${aturanSinonim.arti}\n` : '';
       return (
         `👤 *${p.jabatan}*\n` +
+        barisArti +
         `Nama: *${p.nama}*\n` +
         `Status: *${p.status}*\n` +
         `Keterangan: ${p.keterangan}\n` +
@@ -420,7 +457,8 @@ app.post('/webhook', async (req, res) => {
           namaWarga: ambilNamaWarga(pengirim),
           pengetahuanPath: PENGETAHUAN_PATH,
           kamusOcuPath: KAMUS_OCU_PATH,
-          statusPerangkatPath: STATUS_PERANGKAT_PATH
+          statusPerangkatPath: STATUS_PERANGKAT_PATH,
+          sinonimKataPath: SINONIM_KATA_PATH
         });
         const balasan = ambilIsi(hasil);
         if (balasan) {
