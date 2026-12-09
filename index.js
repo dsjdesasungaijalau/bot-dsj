@@ -3,7 +3,7 @@
 
 const fs = require('fs');
 
-const NO_BOS = "6281234567890"; // <-- GANTI NOMOR LU DISINI BOS, PAKE 62, TANPA + / SPASI
+const NO_BOS = "6282283740582"; // <-- GANTI NOMOR LU DISINI BOS, PAKE 62, TANPA + / SPASI
 
 // --- BACA FILE ---
 function bacaJSON(file, def) {
