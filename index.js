@@ -15,7 +15,9 @@ const NO_KANTOR = process.env.NO_KANTOR;
 const PENGETAHUAN_PATH = path.join(__dirname, 'pengetahuan.txt');
 const KAMUS_OCU_PATH = path.join(__dirname, 'kamusocu.txt');
 const NAMA_NOMOR_PATH = path.join(__dirname, 'nama_nomor.json');
-const STATUS_PERANGKAT_PATH = path.join(__dirname, 'status_perangkat.json');
+const STATUS_PERANGKAT_PATH = fs.existsSync(path.join(__dirname, 'status_perangkat.json'))
+  ? path.join(__dirname, 'status_perangkat.json')
+  : path.join(__dirname, 'perangkat.json');
 const SINONIM_KATA_PATH = path.join(__dirname, 'sinonimkata.json');
 
 const DAUN = {};
@@ -376,151 +378,6 @@ Silakan ketik nomor pilihan menu.`
   ingatan[noWarga] = 'dtks_menu';
 }
 
-function ambilIsi(isi) {
-  if (!isi) return null;
-  if (typeof isi === 'string') return isi;
-  if (typeof isi === 'function') return null;
-  if (isi.jawab) return isi.jawab;
-  if (isi.menu) return isi.menu;
-  if (isi.teks) return isi.teks;
-  if (isi.text) return isi.text;
-  if (Array.isArray(isi)) {
-    for (const x of isi) {
-      const h = ambilIsi(x);
-      if (h) return h;
-    }
-    return null;
-  }
-  if (typeof isi === 'object') {
-    for (const k of Object.keys(isi)) {
-      if (typeof isi[k] === 'string') return isi[k];
-      if (typeof isi[k] === 'object') {
-        const d = ambilIsi(isi[k]);
-        if (d) return d;
-      }
-    }
-  }
-  return null;
-}
-
-app.get('/webhook', (req, res) => {
-  if (req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === VERIFY_TOKEN) {
-    res.status(200).send(req.query['hub.challenge']);
-  } else {
-    res.sendStatus(403);
-  }
-});
-
-app.post('/webhook', async (req, res) => {
-  res.sendStatus(200);
-
-  try {
-    const entry = req.body?.entry?.[0];
-    const change = entry?.changes?.[0];
-    const value = change?.value;
-    const msg = value?.messages?.[0];
-    if (!msg) return;
-
-    if (tandaiPesanDiproses(msg.id)) return;
-
-    const pengirim = normalisasiNomorWA(msg.from);
-    lastChatWarga[pengirim] = Date.now();
-
-    const teksMasuk =
-      msg.type === 'text'
-        ? (msg.text?.body || '').trim()
-        : msg.type === 'image'
-          ? (msg.image?.caption || '').trim()
-          : '';
-
-    const gunakanOcu = pakaiBahasaOcu(pengirim, teksMasuk);
-
-    if (msg.type === 'text' && teksMasuk) {
-      const infoPerangkat = cariStatusPerangkat(teksMasuk);
-      if (infoPerangkat) {
-        await kirim(pengirim, infoPerangkat);
-        return;
-      }
-
-      if (/^(menu|halo|hai|assalamualaikum|p|0)$/i.test(teksMasuk)) {
-        await kirimMenuUtama(pengirim, gunakanOcu);
-        return;
-      }
-
-      if (ingatan[pengirim] === 'menu' && DAUN.menu) {
-        if (teksMasuk === '1' && typeof DAUN.menu.kirimMenuSurat === 'function') {
-          ingatan[pengirim] = 'menu_surat';
-          await DAUN.menu.kirimMenuSurat(pengirim, kirim, { gunakanOcu });
-          return;
-        }
-        if (teksMasuk === '2' && typeof DAUN.menu.kirimMenuDTKS === 'function') {
-          ingatan[pengirim] = 'menu_dtks';
-          await DAUN.menu.kirimMenuDTKS(pengirim, kirim, { gunakanOcu });
-          return;
-        }
-        if (teksMasuk === '3' && typeof DAUN.menu.kirimMenuPosyandu === 'function') {
-          ingatan[pengirim] = 'menu_posyandu';
-          await DAUN.menu.kirimMenuPosyandu(pengirim, kirim, { gunakanOcu });
-          return;
-        }
-        if (teksMasuk === '4' && typeof DAUN.menu.kirimMenuPelayanan === 'function') {
-          ingatan[pengirim] = 'menu_pelayanan';
-          await DAUN.menu.kirimMenuPelayanan(pengirim, kirim, { gunakanOcu });
-          return;
-        }
-      }
-
-      if (DAUN.ai && typeof DAUN.ai.prosesPesan === 'function') {
-        const hasil = await DAUN.ai.prosesPesan({
-          pengirim,
-          teks: teksMasuk,
-          msg,
-          gunakanOcu,
-          ingatan: ingatan[pengirim],
-          namaWarga: ambilNamaWarga(pengirim),
-          pengetahuanPath: PENGETAHUAN_PATH,
-          kamusOcuPath: KAMUS_OCU_PATH,
-          statusPerangkatPath: STATUS_PERANGKAT_PATH,
-          sinonimKataPath: SINONIM_KATA_PATH
-        });
-        const balasan = ambilIsi(hasil);
-        if (balasan) {
-          await kirim(pengirim, balasan);
-          return;
-        }
-      }
-
-      await kirimMenuUtama(pengirim, gunakanOcu);
-    } else if (msg.type === 'image') {
-      const mediaId = msg.image?.id;
-      if (DAUN.ai && typeof DAUN.ai.prosesGambar === 'function') {
-        const hasilGambar = await DAUN.ai.prosesGambar({
-          pengirim,
-          mediaId,
-          caption: teksMasuk,
-          msg,
-          gunakanOcu,
-          ingatan: ingatan[pengirim]
-        });
-        const balasanGambar = ambilIsi(hasilGambar);
-        if (balasanGambar) {
-          await kirim(pengirim, balasanGambar);
-          return;
-        }
-      }
-      await kirim(
-        pengirim,
-        gunakanOcu
-          ? 'Foto lah diterima. Cubo ketik *menu* atau jelaskan keperluannyo yo.'
-          : 'Foto sudah diterima. Silakan ketik *menu* atau jelaskan keperluan Anda.'
-      );
-    }
-  } catch (e) {
-    console.log('Error pada /webhook:', e.message);
-  }
-});
-
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log('Server bot layanan desa berjalan di port ' + PORT);
-});
+function ambilTujuanLaporan() {
+  const daftarMentah = [NO_BOS, NO_KANTOR].filter(Boolean);
+  const tujuanUnik = [];
