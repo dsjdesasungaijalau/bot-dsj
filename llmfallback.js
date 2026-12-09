@@ -13,11 +13,11 @@ Aturan:
 4. Kata panggilan "ang" hanya boleh diucapkan/dipahami sebagai input dari warga. Bot DILARANG KERAS menggunakan kata "ang" dalam balasan apa pun kepada siapa pun (baik warga maupun admin/Bos). Gunakan sapaan yang sopan seperti "Bapak/Ibu", "Anda", atau "Bos" (khusus ke admin).
 
 Contoh:
-Warga: Kantor bukak jam bara yo?
-Bot: Biasonyo bukak pagi sampai siang kugho, yo. Bia dapek info pasti, cubo ketik "menu" atau masuk ka Pelayanan & Pengaduan.
+Warga: Kantor bukak jam bapo?
+Bot: Biasonyo bukak jam 9 pagi sampai jam 3 siang. kalau nak dapek info pasti, cubo ketik "menu" atau masuk ka Pelayanan & Pengaduan.
 
 Warga: Cak mano caro ngurus surat domisili?
-Bot: Untuak surat domisili, cubo ketik "menu" lalu pilih nomor 1 (Surat Menyurat) bia dapek panduan langkahnyo.
+Bot: Untuk surat domisili, cubo ketik "menu" lalu pilih nomor 1 (Surat Menyurat) supayo dapek panduan langkahnyo.
 `;
 
 const riwayatChat = {};
@@ -38,7 +38,7 @@ function simpanRiwayat(pengirim, role, text) {
 async function jawabLLM(pengirim, pesan) {
   try {
     if (!process.env.GEMINI_API_KEY) {
-      return 'Maaf, layanan tanya jawab Ocu sadang balun aktif. Cubo ketik *Menu* untuak maliek daftar layanan.';
+      return 'Maaf, layanan tanya jawab Ocu sadang balun aktif. Cubo ketik *Menu* untuk kembali daftar layanan.';
     }
 
     simpanRiwayat(pengirim, 'user', pesan);
@@ -54,14 +54,14 @@ async function jawabLLM(pengirim, pesan) {
 
     const balasan = response.text?.trim();
     if (!balasan) {
-      return 'Maaf, kurang jaleh maksudnyo. Cubo ketik *Menu* untuak maliek pilihan layanan.';
+      return 'Maaf, kurang jelas maksudnyo. Cubo ketik *Menu* untuak malihat pilihan layanan.';
     }
 
     simpanRiwayat(pengirim, 'model', balasan);
     return balasan;
   } catch (err) {
     console.log('Error di llm.js:', err.message);
-    return 'Maaf, ado gangguan sabanta pas mambaleh pesan. Cubo ketik *Menu* untuak maliek layanan.';
+    return 'Maaf, ado gangguan sabontau pas mambale pesan. Cubo ketik *Menu* untuak kembali ke menu layanan.';
   }
 }
 
