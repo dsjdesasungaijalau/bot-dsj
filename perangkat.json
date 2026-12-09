@@ -1,0 +1,23 @@
+{
+  "kades": {
+    "jabatan": "Kepala Desa Sungai Jalau",
+    "nama": "Nama Kepala Desa",
+    "status": "di kantor",
+    "keterangan": "Ada di Kantor Desa Sungai Jalau",
+    "diperbarui": "2026-12-09 11:30"
+  },
+  "sekdes": {
+    "jabatan": "Sekretaris Desa (Sekdes)",
+    "nama": "Nama Sekdes",
+    "status": "di kantor",
+    "keterangan": "Standby pelayanan administrasi di kantor",
+    "diperbarui": "2026-12-09 11:30"
+  },
+  "staf": {
+    "jabatan": "Staf / Pelayanan Kantor Desa",
+    "nama": "Petugas Pelayanan",
+    "status": "di kantor",
+    "keterangan": "Melayani warga pada jam kerja kantor desa",
+    "diperbarui": "2026-12-09 11:30"
+  }
+}
