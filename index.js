@@ -134,6 +134,21 @@ function bacaSinonimKata() {
   }
 }
 
+function normalisasiTeksPerangkatOcu(teks) {
+  let s = String(teks || '').toLowerCase();
+  s = s.replace(/\bkasus\b/g, 'kadus');
+  s = s
+    .replace(/\bbalai\s+joyong\b/g, 'balai jering')
+    .replace(/\bujuong\s+padang\b|\bup\b/g, 'ujung padang')
+    .replace(/\bsontue\b/g, 'santul')
+    .replace(/\bbakuong\b/g, 'dusun 4')
+    .replace(/\bciek\b/g, '1')
+    .replace(/\bduo\b/g, '2')
+    .replace(/\btigo\b/g, '3')
+    .replace(/\bompek\b/g, '4');
+  return s;
+}
+
 function cocokAturanSinonim(teksLower, aturan) {
   const daftarSinonim = Array.isArray(aturan?.sinonim) ? aturan.sinonim : [];
   const cocok = daftarSinonim.some((kata) => {
@@ -154,7 +169,7 @@ function cocokAturanSinonim(teksLower, aturan) {
 function cariStatusPerangkat(teks) {
   const data = bacaStatusPerangkat();
   const sinonimData = bacaSinonimKata();
-  const s = String(teks || '').toLowerCase();
+  const s = normalisasiTeksPerangkatOcu(teks);
   if (!s) return null;
 
   const petaKataKunci = [
@@ -298,138 +313,4 @@ async function kirim(no, teks) {
     ) {
       const m = teksBersih.match(/dari\s+(?:\S+\s+)?\((\d{10,15})\)/) || teksBersih.match(/dari\s+(\d{10,15})/);
       if (m) {
-        laporanMap[msgId] = { no: m[1], jenis: teksBersih.includes('DAFTAR') ? 'DAFTAR' : 'DESIL' };
-        lastDesilWarga = m[1];
-      }
-    }
-    return msgId;
-  } catch (e) {
-    console.log('Gagal mengirim pesan:', e.response?.data || e.message);
-  }
-}
-
-async function kirimGambar(no, mediaId, caption) {
-  try {
-    const captionBersih = bersihkanSapaanBot(caption || '');
-    await axios.post(
-      `https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`,
-      {
-        messaging_product: 'whatsapp',
-        to: no,
-        type: 'image',
-        image: { id: mediaId, caption: captionBersih }
-      },
-      { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } }
-    );
-    console.log('Berhasil mengirim gambar ke ' + no);
-  } catch (e) {
-    console.log('Gagal mengirim gambar:', e.response?.data || e.message);
-  }
-}
-
-async function kirimMenuUtama(pengirim, gunakanOcu = true) {
-  resetStatePengguna(pengirim);
-  ingatan[pengirim] = 'menu';
-  if (DAUN.menu && typeof DAUN.menu.kirimMenu === 'function') {
-    return await DAUN.menu.kirimMenu(pengirim, kirim, { gunakanOcu });
-  }
-  return kirim(
-    pengirim,
-    `Assalamualaikum 🙏
-*Digital Sungai Jalau*
-Ado nan bisa awak bantu?
-
-1. Surat Menyurat
-2. DTKS / DTSN
-3. Posyandu
-4. Pelayanan & Pengaduan
-
-Ketik *menu* kapan saja untuak kembali ka menu.`
-  );
-}
-
-function ambilTujuanLaporan() {
-  const daftarMentah = [NO_BOS, NO_KANTOR].filter(Boolean);
-  const tujuanUnik = [];
-  for (const no of daftarMentah) {
-    const bersih = normalisasiNomorWA(no);
-    if (bersih && !tujuanUnik.includes(bersih)) {
-      tujuanUnik.push(bersih);
-    }
-  }
-  return tujuanUnik;
-}
-
-async function kirimLaporanKeAdmin({ pengirim, judulLaporan, dataInput, gunakanOcu, pesanKonfirmasiOcu, pesanKonfirmasiId }) {
-  const tujuanList = ambilTujuanLaporan();
-  const namaWarga = ambilNamaWarga(pengirim);
-  const labelWarga = namaWarga ? `${namaWarga} (${pengirim})` : `(${pengirim})`;
-  const waktuWIB = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
-
-  const teksLaporan =
-    `📌 *${judulLaporan}*\n` +
-    `Dari warga: ${labelWarga}\n` +
-    `Detail: *${dataInput}*\n` +
-    `Waktu: ${waktuWIB} WIB\n` +
-    `_Balas langsung pesan ini untuk membalas warga._`;
-
-  if (tujuanList.length > 0) {
-    for (const tujuan of tujuanList) {
-      await kirim(tujuan, teksLaporan);
-    }
-  }
-
-  await kirim(pengirim, gunakanOcu ? pesanKonfirmasiOcu : pesanKonfirmasiId);
-}
-
-function ambilIsi(isi) {
-  if (!isi) return null;
-  if (typeof isi === 'string') return isi;
-  if (typeof isi === 'function') return null;
-  if (isi.jawab) return isi.jawab;
-  if (isi.menu) return isi.menu;
-  if (isi.teks) return isi.teks;
-  if (isi.text) return isi.text;
-  if (Array.isArray(isi)) {
-    for (const x of isi) {
-      const h = ambilIsi(x);
-      if (h) return h;
-    }
-    return null;
-  }
-  if (typeof isi === 'object') {
-    for (const k of Object.keys(isi)) {
-      if (typeof isi[k] === 'string') return isi[k];
-      if (typeof isi[k] === 'object') {
-        const d = ambilIsi(isi[k]);
-        if (d) return d;
-      }
-    }
-  }
-  return null;
-}
-
-app.get('/webhook', (req, res) => {
-  if (req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === VERIFY_TOKEN) {
-    res.status(200).send(req.query['hub.challenge']);
-  } else {
-    res.sendStatus(403);
-  }
-});
-
-app.post('/webhook', async (req, res) => {
-  res.sendStatus(200);
-
-  try {
-    const entry = req.body?.entry?.[0];
-    const change = entry?.changes?.[0];
-    const value = change?.value;
-    const msg = value?.messages?.[0];
-    if (!msg) return;
-
-    if (tandaiPesanDiproses(msg.id)) return;
-
-    const pengirim = normalisasiNomorWA(msg.from);
-    lastChatWarga[pengirim] = Date.now();
-
-    const teksMasuk =
+        laporanMap[msgId] = { no
