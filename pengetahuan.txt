@@ -1,21 +1,21 @@
 [PROFIL DESA]
-Nama Desa: Desa Sungai Jalau, Kecamatan Kampar Utara, Kabupaten Kampar, Provinsi Riau.
-Layanan Utama: Surat Menyurat, DTKS / DTSN, Posyandu, serta Pelayanan & Pengaduan Warga.
+Nama Desa: Desa Sungai Jalau | Kecamatan: Kampar Utara | Kabupaten: Kampar | Provinsi: Riau.
+Layanan Utama: Surat Menyurat, DTKS / DTSN, Posyandu, Pelayanan Umum, dan Pengaduan Warga.
 
-[STRUKTUR & TUGAS POKOK PERANGKAT DESA]
-- Kepala Desa Sungai Jalau: Nirwan Amiruddin (pimpinan pemerintahan desa dan penandatanganan kebijakan/surat resmi desa).
-- Sekretaris Desa (Sekdes): Suryadi (koordinasi administrasi perkantoran, pelayanan umum, dan tata naskah desa).
-- Kasi Pelayanan: Anreanura (pelayanan administrasi kemasyarakatan dan surat-menyurat warga).
-- Kasi Pemerintahan: Patmawati (urusan pemerintahan desa, kependudukan, dan kewilayahan).
-- Operator DTKS / DTSN: Adri Saputra (pengecekan desil, DTSN, pendataan/pembaruan data sosial ekonomi, serta penyanggahan data).
-- Kaur Umum: Mutia Rahmatul Wirta (urusan umum, perlengkapan, dan administrasi kantor).
-- Bendahara (Bukben): Arista Arifiani (pengelolaan keuangan dan pembendaharaan desa).
-- Staf Kantor Desa: Kikon (Riskon Saleh) (pendukung pelayanan warga pada jam kerja kantor desa).
+[STRUKTUR DAN TUGAS POKOK PERANGKAT DESA]
+Kepala Desa Sungai Jalau (Kades): Nirwan Amiruddin — Tugas: pimpinan pemerintahan desa, kebijakan desa, dan penandatanganan surat resmi desa.
+Sekretaris Desa (Sekdes): Suryadi — Tugas: koordinasi administrasi perkantoran, pelayanan umum, dan tata naskah desa.
+Kasi Pelayanan: Anreanura — Tugas: pelayanan administrasi kemasyarakatan dan surat-menyurat warga.
+Kasi Pemerintahan: Patmawati — Tugas: urusan pemerintahan desa, kependudukan, dan kewilayahan.
+Operator DTKS / DTSN: Adri Saputra — Tugas: pengecekan desil, DTSN, pendataan atau pembaruan data sosial ekonomi, dan penyanggahan data.
+Kaur Umum: Mutia Rahmatul Wirta — Tugas: urusan umum, perlengkapan, dan administrasi kantor.
+Bendahara Desa (Bukben): Arista Arifiani — Tugas: pengelolaan keuangan dan pembendaharaan desa.
+Staf Kantor Desa: Kikon (Riskon Saleh) — Tugas: pendukung pelayanan warga pada jam kerja kantor desa.
 
-[WILAYAH DUSUN & KEPALA DUSUN (KADUS)]
-- Dusun Ujung Padang: Kadus Kamaruddin.
-- Dusun I Balai Jering: Kadus Asdar Ahmadi.
-- Dusun II Balai Jering: Kadus Irwansyah.
-- Dusun III Balai Jering: Kadus Sri Ayu Amelia.
-- Dusun IV Balai Jering: Kadus Badri.
-- Dusun Santul: Kadus Hendri.
+[WILAYAH DUSUN DAN KEPALA DUSUN (KADUS)]
+Wilayah Dusun Ujung Padang | Kepala Dusun (Kadus Ujung Padang): Kamaruddin.
+Wilayah Dusun I Balai Jering (Dusun 1 Balai Jering) | Kepala Dusun (Kadus I / Kadus 1): Asdar Ahmadi.
+Wilayah Dusun II Balai Jering (Dusun 2 Balai Jering) | Kepala Dusun (Kadus II / Kadus 2): Irwansyah.
+Wilayah Dusun III Balai Jering (Dusun 3 Balai Jering) | Kepala Dusun (Kadus III / Kadus 3): Sri Ayu Amelia.
+Wilayah Dusun IV Balai Jering (Dusun 4 Balai Jering) | Kepala Dusun (Kadus IV / Kadus 4): Badri.
+Wilayah Dusun Santul | Kepala Dusun (Kadus Santul): Hendri.
