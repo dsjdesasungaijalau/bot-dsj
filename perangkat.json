@@ -4,20 +4,41 @@
     "nama": "Nama Kepala Desa",
     "status": "di kantor",
     "keterangan": "Ada di Kantor Desa Sungai Jalau",
-    "diperbarui": "2026-12-09 11:30"
+    "diperbarui": "2026-12-09 11:35"
   },
   "sekdes": {
     "jabatan": "Sekretaris Desa (Sekdes)",
     "nama": "Nama Sekdes",
     "status": "di kantor",
     "keterangan": "Standby pelayanan administrasi di kantor",
-    "diperbarui": "2026-12-09 11:30"
+    "diperbarui": "2026-12-09 11:35"
+  },
+  "lurah": {
+    "jabatan": "Kepala Dusun / Perangkat Wilayah",
+    "nama": "Nama Perangkat Wilayah",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan dan pelayanan warga",
+    "diperbarui": "2026-12-09 11:35"
+  },
+  "operator": {
+    "jabatan": "Operator Desa (DTKS / DTSN & Layanan)",
+    "nama": "Nama Operator",
+    "status": "di kantor",
+    "keterangan": "Menangani pendataan DTKS/DTSN dan administrasi",
+    "diperbarui": "2026-12-09 11:35"
   },
   "staf": {
     "jabatan": "Staf / Pelayanan Kantor Desa",
     "nama": "Petugas Pelayanan",
     "status": "di kantor",
     "keterangan": "Melayani warga pada jam kerja kantor desa",
-    "diperbarui": "2026-12-09 11:30"
+    "diperbarui": "2026-12-09 11:35"
+  },
+  "perangkat": {
+    "jabatan": "Perangkat Desa Sungai Jalau",
+    "nama": "Perangkat Desa",
+    "status": "di kantor",
+    "keterangan": "Aktif melayani pada jam operasional kantor desa",
+    "diperbarui": "2026-12-09 11:35"
   }
 }
