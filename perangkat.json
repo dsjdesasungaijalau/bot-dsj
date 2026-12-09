@@ -1,44 +1,100 @@
 {
   "kades": {
     "jabatan": "Kepala Desa Sungai Jalau",
-    "nama": "Nama Kepala Desa",
+    "nama": "Nirwan Amiruddin",
     "status": "di kantor",
     "keterangan": "Ada di Kantor Desa Sungai Jalau",
-    "diperbarui": "2026-12-09 11:35"
+    "diperbarui": "2026-12-09 11:41"
   },
   "sekdes": {
     "jabatan": "Sekretaris Desa (Sekdes)",
-    "nama": "Nama Sekdes",
+    "nama": "Suryadi",
     "status": "di kantor",
     "keterangan": "Standby pelayanan administrasi di kantor",
-    "diperbarui": "2026-12-09 11:35"
+    "diperbarui": "2026-12-09 11:41"
   },
-  "lurah": {
-    "jabatan": "Kepala Dusun / Perangkat Wilayah",
-    "nama": "Nama Perangkat Wilayah",
+  "kasi_pelayanan": {
+    "jabatan": "Kasi Pelayanan",
+    "nama": "Anreanura",
     "status": "di kantor",
-    "keterangan": "Koordinasi kewilayahan dan pelayanan warga",
-    "diperbarui": "2026-12-09 11:35"
+    "keterangan": "Melayani urusan pelayanan masyarakat",
+    "diperbarui": "2026-12-09 11:41"
+  },
+  "kasi_pemerintahan": {
+    "jabatan": "Kasi Pemerintahan",
+    "nama": "Patmawati",
+    "status": "di kantor",
+    "keterangan": "Melayani urusan pemerintahan desa",
+    "diperbarui": "2026-12-09 11:41"
   },
   "operator": {
-    "jabatan": "Operator Desa (DTKS / DTSN & Layanan)",
-    "nama": "Nama Operator",
+    "jabatan": "Operator DTKS / DTSN",
+    "nama": "Adri Saputra",
     "status": "di kantor",
-    "keterangan": "Menangani pendataan DTKS/DTSN dan administrasi",
-    "diperbarui": "2026-12-09 11:35"
+    "keterangan": "Menangani pengecekan desil, DTSN, dan pembaruan data",
+    "diperbarui": "2026-12-09 11:41"
+  },
+  "kadus_ujung_padang": {
+    "jabatan": "Kepala Dusun (Kadus) Ujung Padang",
+    "nama": "Kamaruddin",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun Ujung Padang",
+    "diperbarui": "2026-12-09 11:41"
+  },
+  "kadus_1": {
+    "jabatan": "Kadus I Balai Jering",
+    "nama": "Adar Ahmadi",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun I Balai Jering",
+    "diperbarui": "2026-12-09 11:41"
+  },
+  "kadus_2": {
+    "jabatan": "Kadus II Balai Jering",
+    "nama": "Irwansyah",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun II Balai Jering",
+    "diperbarui": "2026-12-09 11:41"
+  },
+  "kadus_3": {
+    "jabatan": "Kadus III Balai Jering",
+    "nama": "Sri Ayu Amelia",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun III Balai Jering",
+    "diperbarui": "2026-12-09 11:41"
+  },
+  "kadus_4": {
+    "jabatan": "Kadus IV Balai Jering",
+    "nama": "Badri",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun IV Balai Jering",
+    "diperbarui": "2026-12-09 11:41"
+  },
+  "kadus_santul": {
+    "jabatan": "Kadus Santul",
+    "nama": "Hendri",
+    "status": "di kantor",
+    "keterangan": "Koordinasi kewilayahan Dusun Santul",
+    "diperbarui": "2026-12-09 11:41"
+  },
+  "kaur_umum": {
+    "jabatan": "Kaur Umum",
+    "nama": "Mutia Rahmatul Wirta",
+    "status": "di kantor",
+    "keterangan": "Menangani urusan umum dan administrasi kantor",
+    "diperbarui": "2026-12-09 11:41"
+  },
+  "bendahara": {
+    "jabatan": "Bendahara (Bukben)",
+    "nama": "Arista Arifiani",
+    "status": "di kantor",
+    "keterangan": "Menangani keuangan dan pembendaharaan desa",
+    "diperbarui": "2026-12-09 11:41"
   },
   "staf": {
-    "jabatan": "Staf / Pelayanan Kantor Desa",
-    "nama": "Petugas Pelayanan",
+    "jabatan": "Staf Kantor Desa",
+    "nama": "Kikon (Riskon Saleh)",
     "status": "di kantor",
     "keterangan": "Melayani warga pada jam kerja kantor desa",
-    "diperbarui": "2026-12-09 11:35"
-  },
-  "perangkat": {
-    "jabatan": "Perangkat Desa Sungai Jalau",
-    "nama": "Perangkat Desa",
-    "status": "di kantor",
-    "keterangan": "Aktif melayani pada jam operasional kantor desa",
-    "diperbarui": "2026-12-09 11:35"
+    "diperbarui": "2026-12-09 11:41"
   }
 }
