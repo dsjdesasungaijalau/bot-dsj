@@ -23,6 +23,13 @@ Bot: Untuk surat domisili, cubo ketik "menu" lalu pilih nomor 1 (Surat Menyurat)
 const riwayatChat = {};
 const MAKS_PESAN = 6; // 3 pasang giliran (user + bot)
 
+function bersihkanSapaanBot(teks) {
+  if (!teks || typeof teks !== 'string') return teks;
+  return teks.replace(/\bang\b/gi, (match) =>
+    match[0] === match[0].toUpperCase() ? 'Anda' : 'anda'
+  );
+}
+
 function simpanRiwayat(pengirim, role, text) {
   if (!pengirim || !text) return;
   if (!riwayatChat[pengirim]) riwayatChat[pengirim] = [];
@@ -41,22 +48,31 @@ async function jawabLLM(pengirim, pesan) {
       return 'Maaf, layanan tanya jawab Ocu sadang balun aktif. Cubo ketik *Menu* untuk kembali daftar layanan.';
     }
 
-    simpanRiwayat(pengirim, 'user', pesan);
+    const historiSebelumnya = riwayatChat[pengirim] || [];
+    const contents = [
+      ...historiSebelumnya,
+      {
+        role: 'user',
+        parts: [{ text: pesan }],
+      },
+    ];
 
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
-      contents: riwayatChat[pengirim],
+      contents,
       config: {
         systemInstruction: SYSTEM_PROMPT_OCU,
         temperature: 0.7,
       },
     });
 
-    const balasan = response.text?.trim();
-    if (!balasan) {
+    const rawBalasan = response.text?.trim();
+    if (!rawBalasan) {
       return 'Maaf, kurang jelas maksudnyo. Cubo ketik *Menu* untuak malihat pilihan layanan.';
     }
 
+    const balasan = bersihkanSapaanBot(rawBalasan);
+    simpanRiwayat(pengirim, 'user', pesan);
     simpanRiwayat(pengirim, 'model', balasan);
     return balasan;
   } catch (err) {
