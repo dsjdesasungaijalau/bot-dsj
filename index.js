@@ -145,15 +145,24 @@ function bisaKirimGratis(no) {
   return Date.now() - lastChatWarga[no] < 24 * 60 * 60 * 1000;
 }
 
+// Kata "ang" hanya boleh diucapkan warga dan tidak boleh dipakai bot dalam balasan
+function bersihkanSapaanBot(teks) {
+  if (!teks || typeof teks !== 'string') return teks;
+  return teks.replace(/\bang\b/gi, (match) =>
+    match[0] === match[0].toUpperCase() ? 'Anda' : 'anda'
+  );
+}
+
 async function kirim(no, teks) {
   try {
+    const teksBersih = bersihkanSapaanBot(teks);
     const res = await axios.post(
       `https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`,
       {
         messaging_product: 'whatsapp',
         to: no,
         type: 'text',
-        text: { body: teks }
+        text: { body: teksBersih }
       },
       { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } }
     );
@@ -161,12 +170,12 @@ async function kirim(no, teks) {
     const msgId = res.data?.messages?.[0]?.id;
     if (
       msgId &&
-      teks.includes('LAPORAN') &&
-      /(DESIL|DTKS|DTSN|PKH|BPNT|PBI|DOMISILI|KELUARGA|PEMBAHARUAN)/.test(teks)
+      teksBersih.includes('LAPORAN') &&
+      /(DESIL|DTKS|DTSN|PKH|BPNT|PBI|DOMISILI|KELUARGA|PEMBAHARUAN)/.test(teksBersih)
     ) {
-      const m = teks.match(/dari\s+(?:\S+\s+)?\((\d{10,15})\)/) || teks.match(/dari\s+(\d{10,15})/);
+      const m = teksBersih.match(/dari\s+(?:\S+\s+)?\((\d{10,15})\)/) || teksBersih.match(/dari\s+(\d{10,15})/);
       if (m) {
-        laporanMap[msgId] = { no: m[1], jenis: teks.includes('DAFTAR') ? 'DAFTAR' : 'DESIL' };
+        laporanMap[msgId] = { no: m[1], jenis: teksBersih.includes('DAFTAR') ? 'DAFTAR' : 'DESIL' };
         lastDesilWarga = m[1];
       }
     }
@@ -178,13 +187,14 @@ async function kirim(no, teks) {
 
 async function kirimGambar(no, mediaId, caption) {
   try {
+    const captionBersih = bersihkanSapaanBot(caption || '');
     await axios.post(
       `https://graph.facebook.com/v21.0/${PHONE_NUMBER_ID}/messages`,
       {
         messaging_product: 'whatsapp',
         to: no,
         type: 'image',
-        image: { id: mediaId, caption: caption || '' }
+        image: { id: mediaId, caption: captionBersih }
       },
       { headers: { Authorization: `Bearer ${WHATSAPP_TOKEN}` } }
     );
@@ -520,7 +530,7 @@ app.post('/webhook', async (req, res) => {
       'siapa', 'apa', 'apo', 'siapo', 'kapan', 'kpn', 'jam', 'syarat', 'berapa', 'bara',
       'dimana', 'dimano', 'bagaimana', 'gimana', 'cakmano', 'info', 'jadwal', 'lokasi',
       'alamat', 'biaya', 'kantor', 'kepala', 'sekdes', 'lurah', 'operator', 'buka', 'bukak',
-      'tutup', 'gratis', ...ambilKataDariKamusOcu()
+      'tutup', 'gratis', 'ang', ...ambilKataDariKamusOcu()
     ];
 
     const isPertanyaanInfo = pesan.includes('?') || miripKata(pesan, daftarTanya);
