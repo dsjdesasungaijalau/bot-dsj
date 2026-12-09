@@ -57,6 +57,18 @@ function normalisasiNomorWA(no) {
   return bersih;
 }
 
+function ekstrakDigit16(teks) {
+  const angkaSaja = String(teks || '').replace(/[^0-9]/g, '');
+  return /^\d{16}$/.test(angkaSaja) ? angkaSaja : null;
+}
+
+function terlihatSepertiPertanyaan(teks) {
+  const s = String(teks || '').trim().toLowerCase();
+  if (!s) return false;
+  if (s.includes('?')) return true;
+  return /\b(apa|apo|siapa|siapo|kapan|kpn|dimana|dimano|bagaimana|gimana|cakmano|syarat|desil|berapa|bara|kenapa|ngapo)\b/i.test(s);
+}
+
 function bacaNamaNomor() {
   try {
     if (!fs.existsSync(NAMA_NOMOR_PATH)) return {};
@@ -643,8 +655,21 @@ app.post('/webhook', async (req, res) => {
       }
       if (ingatan[pengirim] === 'dtks_desil' || ingatan[pengirim] === 'dtks_daftar') {
         const jenis = dtksJenis[pengirim] || (ingatan[pengirim] === 'dtks_desil' ? 'CEK DESIL' : 'CEK DAFTAR DTKS');
+        const nikAtauKk = ekstrakDigit16(pesan);
+
+        if (!nikAtauKk) {
+          if (terlihatSepertiPertanyaan(pesan) && DAUN.ai && typeof DAUN.ai.jawabAI === 'function') {
+            const jawab = await DAUN.ai.jawabAI(pengirim, pesan, namaWarga);
+            if (jawab) await kirim(pengirim, jawab);
+          }
+          return kirim(
+            pengirim,
+            'Mohon maaf, silakan masukkan *16 digit NIK atau No. KK* yang valid (hanya angka), atau ketik *0* untuk kembali ke menu DTKS.'
+          );
+        }
+
         if (DAUN.dtks && DAUN.dtks.prosesDTKS) {
-          await DAUN.dtks.prosesDTKS(pengirim, pesan, jenis, kirim, NO_BOS, NO_KANTOR);
+          await DAUN.dtks.prosesDTKS(pengirim, nikAtauKk, jenis, kirim, NO_BOS, NO_KANTOR);
           ingatan[pengirim] = 'dtks_konfirmasi';
           return;
         }
@@ -717,7 +742,7 @@ app.post('/webhook', async (req, res) => {
 
     // === 8. FALLBACK OTOMATIS KE AI ===
     if (DAUN.ai && typeof DAUN.ai.jawabAI === 'function') {
-      const balasanAI = await DAUN.ai.jawabAI(pengirim, pesan);
+      const balasanAI = await DAUN.ai.jawabAI(pengirim, pesan, namaWarga);
       if (balasanAI) {
         return kirim(pengirim, balasanAI);
       }
