@@ -189,10 +189,15 @@
       "operator",
       "op dtks",
       "op dtsn",
-      "desil",
       "dtks",
       "dtsn",
       "adri"
+    ],
+    "hindariJikaAda": [
+      "badri",
+      "cek desil",
+      "mancek desil",
+      "syarat"
     ]
   }
 }
