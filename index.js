@@ -447,6 +447,29 @@ app.post('/webhook', async (req, res) => {
         return;
       }
 
+      if (ingatan[pengirim] === 'menu' && DAUN.menu) {
+        if (teksMasuk === '1' && typeof DAUN.menu.kirimMenuSurat === 'function') {
+          ingatan[pengirim] = 'menu_surat';
+          await DAUN.menu.kirimMenuSurat(pengirim, kirim, { gunakanOcu });
+          return;
+        }
+        if (teksMasuk === '2' && typeof DAUN.menu.kirimMenuDTKS === 'function') {
+          ingatan[pengirim] = 'menu_dtks';
+          await DAUN.menu.kirimMenuDTKS(pengirim, kirim, { gunakanOcu });
+          return;
+        }
+        if (teksMasuk === '3' && typeof DAUN.menu.kirimMenuPosyandu === 'function') {
+          ingatan[pengirim] = 'menu_posyandu';
+          await DAUN.menu.kirimMenuPosyandu(pengirim, kirim, { gunakanOcu });
+          return;
+        }
+        if (teksMasuk === '4' && typeof DAUN.menu.kirimMenuPelayanan === 'function') {
+          ingatan[pengirim] = 'menu_pelayanan';
+          await DAUN.menu.kirimMenuPelayanan(pengirim, kirim, { gunakanOcu });
+          return;
+        }
+      }
+
       if (DAUN.ai && typeof DAUN.ai.prosesPesan === 'function') {
         const hasil = await DAUN.ai.prosesPesan({
           pengirim,
