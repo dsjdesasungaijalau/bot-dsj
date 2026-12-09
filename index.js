@@ -15,6 +15,7 @@ const NO_KANTOR = process.env.NO_KANTOR;
 const PENGETAHUAN_PATH = path.join(__dirname, 'pengetahuan.txt');
 const KAMUS_OCU_PATH = path.join(__dirname, 'kamusocu.txt');
 const NAMA_NOMOR_PATH = path.join(__dirname, 'nama_nomor.json');
+const STATUS_PERANGKAT_PATH = path.join(__dirname, 'status_perangkat.json');
 
 const DAUN = {};
 for (const file of fs.readdirSync(__dirname).filter((f) => f.endsWith('.js') && f !== 'index.js')) {
@@ -96,6 +97,56 @@ function ambilNamaWarga(no) {
   const bersih = normalisasiNomorWA(no);
   const data = bacaNamaNomor();
   return data[bersih] || null;
+}
+
+function bacaStatusPerangkat() {
+  try {
+    if (!fs.existsSync(STATUS_PERANGKAT_PATH)) return {};
+    const isi = fs.readFileSync(STATUS_PERANGKAT_PATH, 'utf8').trim();
+    if (!isi) return {};
+    return JSON.parse(isi);
+  } catch (e) {
+    console.log('Gagal membaca status_perangkat.json:', e.message);
+    return {};
+  }
+}
+
+function cariStatusPerangkat(teks) {
+  const data = bacaStatusPerangkat();
+  const s = String(teks || '').toLowerCase();
+  if (!s) return null;
+
+  const petaKataKunci = [
+    { key: 'kades', kata: ['kades', 'kepala desa', 'nirwan'] },
+    { key: 'sekdes', kata: ['sekdes', 'sekretaris desa', 'suryadi'] },
+    { key: 'kasi_pelayanan', kata: ['kasi pelayanan', 'pelayanan', 'anreanura'] },
+    { key: 'kasi_pemerintahan', kata: ['kasi pemerintahan', 'pemerintahan', 'patmawati'] },
+    { key: 'operator', kata: ['operator', 'dtks', 'dtsn', 'desil', 'adri'] },
+    { key: 'kadus_ujung_padang', kata: ['ujung padang', 'kamaruddin'] },
+    { key: 'kadus_1', kata: ['kadus 1', 'kadus i', 'dusun 1', 'dusun i', 'balai jering 1', 'adar'] },
+    { key: 'kadus_2', kata: ['kadus 2', 'kadus ii', 'dusun 2', 'dusun ii', 'balai jering 2', 'irwansyah'] },
+    { key: 'kadus_3', kata: ['kadus 3', 'kadus iii', 'dusun 3', 'dusun iii', 'balai jering 3', 'sri ayu'] },
+    { key: 'kadus_4', kata: ['kadus 4', 'kadus iv', 'dusun 4', 'dusun iv', 'balai jering 4', 'badri'] },
+    { key: 'kadus_santul', kata: ['santul', 'hendri'] },
+    { key: 'kaur_umum', kata: ['kaur umum', 'umum', 'mutia'] },
+    { key: 'bendahara', kata: ['bendahara', 'bukben', 'arista'] },
+    { key: 'staf', kata: ['staf', 'kikon', 'riskon'] }
+  ];
+
+  for (const item of petaKataKunci) {
+    if (data[item.key] && item.kata.some((k) => s.includes(k))) {
+      const p = data[item.key];
+      return (
+        `👤 *${p.jabatan}*\n` +
+        `Nama: *${p.nama}*\n` +
+        `Status: *${p.status}*\n` +
+        `Keterangan: ${p.keterangan}\n` +
+        `_Diperbarui: ${p.diperbarui}_`
+      );
+    }
+  }
+
+  return null;
 }
 
 function ambilKataDariKamusOcu(forceReload = false) {
@@ -323,4 +374,92 @@ app.get('/webhook', (req, res) => {
   }
 });
 
-app.post
+app.post('/webhook', async (req, res) => {
+  res.sendStatus(200);
+
+  try {
+    const entry = req.body?.entry?.[0];
+    const change = entry?.changes?.[0];
+    const value = change?.value;
+    const msg = value?.messages?.[0];
+    if (!msg) return;
+
+    if (tandaiPesanDiproses(msg.id)) return;
+
+    const pengirim = normalisasiNomorWA(msg.from);
+    lastChatWarga[pengirim] = Date.now();
+
+    const teksMasuk =
+      msg.type === 'text'
+        ? (msg.text?.body || '').trim()
+        : msg.type === 'image'
+          ? (msg.image?.caption || '').trim()
+          : '';
+
+    const gunakanOcu = pakaiBahasaOcu(pengirim, teksMasuk);
+
+    if (msg.type === 'text' && teksMasuk) {
+      const infoPerangkat = cariStatusPerangkat(teksMasuk);
+      if (infoPerangkat) {
+        await kirim(pengirim, infoPerangkat);
+        return;
+      }
+
+      if (/^(menu|halo|hai|assalamualaikum|p|0)$/i.test(teksMasuk)) {
+        await kirimMenuUtama(pengirim, gunakanOcu);
+        return;
+      }
+
+      if (DAUN.ai && typeof DAUN.ai.prosesPesan === 'function') {
+        const hasil = await DAUN.ai.prosesPesan({
+          pengirim,
+          teks: teksMasuk,
+          msg,
+          gunakanOcu,
+          ingatan: ingatan[pengirim],
+          namaWarga: ambilNamaWarga(pengirim),
+          pengetahuanPath: PENGETAHUAN_PATH,
+          kamusOcuPath: KAMUS_OCU_PATH,
+          statusPerangkatPath: STATUS_PERANGKAT_PATH
+        });
+        const balasan = ambilIsi(hasil);
+        if (balasan) {
+          await kirim(pengirim, balasan);
+          return;
+        }
+      }
+
+      await kirimMenuUtama(pengirim, gunakanOcu);
+    } else if (msg.type === 'image') {
+      const mediaId = msg.image?.id;
+      if (DAUN.ai && typeof DAUN.ai.prosesGambar === 'function') {
+        const hasilGambar = await DAUN.ai.prosesGambar({
+          pengirim,
+          mediaId,
+          caption: teksMasuk,
+          msg,
+          gunakanOcu,
+          ingatan: ingatan[pengirim]
+        });
+        const balasanGambar = ambilIsi(hasilGambar);
+        if (balasanGambar) {
+          await kirim(pengirim, balasanGambar);
+          return;
+        }
+      }
+      await kirim(
+        pengirim,
+        gunakanOcu
+          ? 'Foto lah diterima. Cubo ketik *menu* atau jelaskan keperluannyo yo.'
+          : 'Foto sudah diterima. Silakan ketik *menu* atau jelaskan keperluan Anda.'
+      );
+    }
+  } catch (e) {
+    console.log('Error pada /webhook:', e.message);
+  }
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log('Server bot layanan desa berjalan di port ' + PORT);
+});
