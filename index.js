@@ -1,4 +1,4 @@
-const express = require('express');
+.const express = require('express');
 const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
@@ -36,9 +36,16 @@ const dtksJenis = {};
 const stateTambahPengetahuan = {};
 const stateSimpanNama = {};
 const laporanMap = {};
+const modeBahasa = {}; // { [nomor]: 'ocu' | 'id' }
 const processedMsgIds = new Set();
 let lastDesilWarga = null;
 let cachedKamusOcu = null;
+
+const sapaanAtauKataOcu = [
+  'apo kaba', 'baa kaba', 'kaba', 'awak', 'den', 'ang', 'lai', 'indak', 'ndk',
+  'buliah', 'bulio', 'buek', 'buekkan', 'untuak', 'untak', 'maliek', 'taruihkan',
+  'cakmano', 'dimano', 'siapo', 'apo', 'kpn', 'bara', 'bukak'
+];
 
 function tandaiPesanDiproses(msgId) {
   if (!msgId) return false;
@@ -152,6 +159,24 @@ function miripKata(teks, targetList, maxBeda = 2) {
   );
 }
 
+function pakaiBahasaOcu(pengirim, teks) {
+  const k = String(teks || '').toLowerCase();
+  const dariKamus = ambilKataDariKamusOcu();
+  const terdeteksi =
+    sapaanAtauKataOcu.some((frasa) => k.includes(frasa)) ||
+    miripKata(teks, [...sapaanAtauKataOcu, ...dariKamus]);
+
+  if (terdeteksi) {
+    modeBahasa[pengirim] = 'ocu';
+    return true;
+  }
+  if (/\b(selamat pagi|selamat siang|selamat sore|selamat malam|mohon maaf|silakan|terima kasih)\b/i.test(k)) {
+    modeBahasa[pengirim] = 'id';
+    return false;
+  }
+  return modeBahasa[pengirim] === 'ocu';
+}
+
 function bisaKirimGratis(no) {
   if (!lastChatWarga[no]) return false;
   return Date.now() - lastChatWarga[no] < 24 * 60 * 60 * 1000;
@@ -216,10 +241,22 @@ async function kirimGambar(no, mediaId, caption) {
   }
 }
 
-async function kirimMenuUtama(pengirim) {
+async function kirimMenuUtama(pengirim, gunakanOcu = false) {
   ingatan[pengirim] = 'menu';
   if (DAUN.menu && DAUN.menu.kirimMenu) {
-    return await DAUN.menu.kirimMenu(pengirim, kirim);
+    return await DAUN.menu.kirimMenu(pengirim, kirim, { gunakanOcu });
+  }
+  if (gunakanOcu) {
+    return kirim(
+      pengirim,
+      `📋 *MENU UTAMA LAYANAN DESA*
+1. Surat Menyurat
+2. DTKS / DTSN
+3. Posyandu
+4. Pelayanan & Pengaduan
+
+Cubo ketik angkonyo se yo.`
+    );
   }
   return kirim(
     pengirim,
@@ -331,6 +368,7 @@ app.post('/webhook', async (req, res) => {
     if (!msg.text) return;
     const pesan = msg.text.body.trim();
     const kecil = pesan.toLowerCase();
+    const gunakanOcu = !isAdmin && pakaiBahasaOcu(pengirim, pesan);
 
     // === 2. PERINTAH ANTREAN ADMIN ===
     if (isAdmin && kecil === 'lanjut kirim' && pendingMap[pengirim]) {
@@ -664,7 +702,9 @@ app.post('/webhook', async (req, res) => {
           }
           return kirim(
             pengirim,
-            'Mohon maaf, silakan masukkan *16 digit NIK atau No. KK* yang valid (hanya angka), atau ketik *0* untuk kembali ke menu DTKS.'
+            gunakanOcu
+              ? 'Mohon maaf, cubo masukkan *16 digit NIK atau No. KK* nan valid (angka sajo), atau ketik *0* untuak baliak ka menu DTKS.'
+              : 'Mohon maaf, silakan masukkan *16 digit NIK atau No. KK* yang valid (hanya angka), atau ketik *0* untuk kembali ke menu DTKS.'
           );
         }
 
@@ -716,8 +756,8 @@ app.post('/webhook', async (req, res) => {
     }
 
     // === 7. PERINTAH SAPAAN & KATA KUNCI LAYANAN ===
-    if (['halo', 'hai', 'hello', 'hallo', 'assalamualaikum', 'menu', 'mulai', '0'].includes(kecil)) {
-      return await kirimMenuUtama(pengirim);
+    if (['halo', 'hai', 'hello', 'hallo', 'assalamualaikum', 'salamoalaikum', 'menu', 'mulai', '0'].includes(kecil) || (gunakanOcu && ['apo kaba', 'baa kaba'].some((s) => kecil.includes(s)))) {
+      return await kirimMenuUtama(pengirim, gunakanOcu);
     }
 
     if (!isPertanyaanInfo && miripKata(pesan, ['bantuan', 'lapor', 'ngadu', 'aduan', 'pengaduan'])) {
@@ -742,7 +782,10 @@ app.post('/webhook', async (req, res) => {
 
     // === 8. FALLBACK OTOMATIS KE AI ===
     if (DAUN.ai && typeof DAUN.ai.jawabAI === 'function') {
-      const balasanAI = await DAUN.ai.jawabAI(pengirim, pesan, namaWarga);
+      const pesanKeAI = gunakanOcu
+        ? `${pesan}\n(Catatan sistem: warga menyapa/berbicara dengan Bahasa Ocu, balas dengan Bahasa Ocu yang sopan tanpa memakai kata "ang".)`
+        : pesan;
+      const balasanAI = await DAUN.ai.jawabAI(pengirim, pesanKeAI, namaWarga);
       if (balasanAI) {
         return kirim(pengirim, balasanAI);
       }
@@ -750,7 +793,12 @@ app.post('/webhook', async (req, res) => {
 
     const t = ambilIsi(DAUN.menu);
     if (t && ['menu', 'info'].includes(kecil)) return kirim(pengirim, t);
-    return kirim(pengirim, 'Mohon maaf, maksud pesan Anda belum dapat kami pahami. Silakan ketik *Menu* untuk melihat daftar layanan.');
+    return kirim(
+      pengirim,
+      gunakanOcu
+        ? 'Mohon maaf, mukasuik pasan ko balun tapahami. Cubo ketik *Menu* untuak maliek daftar layanan.'
+        : 'Mohon maaf, maksud pesan Anda belum dapat kami pahami. Silakan ketik *Menu* untuk melihat daftar layanan.'
+    );
   } catch (e) {
     console.log('ERROR WEBHOOK: ' + e.message);
   }
