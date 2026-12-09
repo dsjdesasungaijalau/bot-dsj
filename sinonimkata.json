@@ -10,14 +10,17 @@
       "nirwan"
     ],
     "hindariJikaAda": [
-      "1", "i", "satu",
-      "2", "ii", "dua",
-      "3", "iii", "tiga",
-      "4", "iv", "empat",
+      "1", "i", "satu", "ciek",
+      "2", "ii", "dua", "duo",
+      "3", "iii", "tiga", "tigo",
+      "4", "iv", "empat", "ompek", "bakuong",
       "kadus",
       "balai jering",
+      "balai joyong",
       "santul",
+      "sontue",
       "ujung padang",
+      "ujuong padang",
       "dusun"
     ]
   },
@@ -41,19 +44,25 @@
       "kadus 1",
       "kadus i",
       "kadus satu",
+      "kadus ciek",
       "dusun 1",
       "dusun i",
       "dusun satu",
+      "dusun ciek",
       "balai jering 1",
+      "balai joyong 1",
       "asdar ahmadi",
+      "bg asdar",
       "adar"
     ],
     "hindariJikaAda": [
-      "2", "ii", "dua",
-      "3", "iii", "tiga",
-      "4", "iv", "empat",
+      "2", "ii", "dua", "duo",
+      "3", "iii", "tiga", "tigo",
+      "4", "iv", "empat", "ompek", "bakuong",
       "santul",
-      "ujung padang"
+      "sontue",
+      "ujung padang",
+      "ujuong padang"
     ]
   },
   "kadus_2": {
@@ -62,18 +71,23 @@
       "kadus 2",
       "kadus ii",
       "kadus dua",
+      "kadus duo",
       "dusun 2",
       "dusun ii",
       "dusun dua",
+      "dusun duo",
       "balai jering 2",
+      "balai joyong 2",
       "irwansyah"
     ],
     "hindariJikaAda": [
-      "1", "i", "satu",
-      "3", "iii", "tiga",
-      "4", "iv", "empat",
+      "1", "i", "satu", "ciek",
+      "3", "iii", "tiga", "tigo",
+      "4", "iv", "empat", "ompek", "bakuong",
       "santul",
-      "ujung padang"
+      "sontue",
+      "ujung padang",
+      "ujuong padang"
     ]
   },
   "kadus_3": {
@@ -82,19 +96,24 @@
       "kadus 3",
       "kadus iii",
       "kadus tiga",
+      "kadus tigo",
       "dusun 3",
       "dusun iii",
       "dusun tiga",
+      "dusun tigo",
       "balai jering 3",
+      "balai joyong 3",
       "sri ayu amelia",
       "sri ayu"
     ],
     "hindariJikaAda": [
-      "1", "i", "satu",
-      "2", "ii", "dua",
-      "4", "iv", "empat",
+      "1", "i", "satu", "ciek",
+      "2", "ii", "dua", "duo",
+      "4", "iv", "empat", "ompek", "bakuong",
       "santul",
-      "ujung padang"
+      "sontue",
+      "ujung padang",
+      "ujuong padang"
     ]
   },
   "kadus_4": {
@@ -103,44 +122,62 @@
       "kadus 4",
       "kadus iv",
       "kadus empat",
+      "kadus ompek",
+      "kasus ompek",
       "dusun 4",
       "dusun iv",
       "dusun empat",
+      "dusun ompek",
+      "bakuong",
       "balai jering 4",
+      "balai joyong 4",
+      "ompek",
       "badri"
     ],
     "hindariJikaAda": [
-      "1", "i", "satu",
-      "2", "ii", "dua",
-      "3", "iii", "tiga",
+      "1", "i", "satu", "ciek",
+      "2", "ii", "dua", "duo",
+      "3", "iii", "tiga", "tigo",
       "santul",
-      "ujung padang"
+      "sontue",
+      "ujung padang",
+      "ujuong padang"
     ]
   },
   "kadus_santul": {
     "arti": "Kepala Dusun Santul",
     "sinonim": [
       "kadus santul",
+      "kadus sontue",
       "dusun santul",
+      "dusun sontue",
       "santul",
+      "sontue",
       "hendri"
     ],
     "hindariJikaAda": [
       "balai jering",
-      "ujung padang"
+      "balai joyong",
+      "ujung padang",
+      "ujuong padang"
     ]
   },
   "kadus_ujung_padang": {
     "arti": "Kepala Dusun Ujung Padang",
     "sinonim": [
       "kadus ujung padang",
+      "kadus ujuong padang",
       "dusun ujung padang",
+      "dusun ujuong padang",
       "ujung padang",
+      "ujuong padang",
       "kamaruddin"
     ],
     "hindariJikaAda": [
       "balai jering",
-      "santul"
+      "balai joyong",
+      "santul",
+      "sontue"
     ]
   },
   "operator": {
